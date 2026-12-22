@@ -6,6 +6,7 @@ merge.
 
 ## 2026-12-22
 
+- I bot rispondono anche con un vocale: Voicebox nella lab (solo CPU), una voce per agente e Voice Design per inventarla. `concierge` arriva su Telegram con il suo bot, `CONCIERGE_TELEGRAM_BOT_TOKEN` in `dojo.env`, e manda un vocale quando glielo chiedi, con il profilo `Test` e Qwen3-TTS 0.6B (ROOM-020)
 - README rifatto: badge, gli agenti di oggi, come sono isolati e screenshot della WebUI ([#48](https://github.com/1r0n51uv/ron1n-dojo/pull/48))
 - Il dojo diventa di casa: via gli agenti `strategist`, `designer`, `builder`, `reviewer` e `keeper` con il plugin `dojo-spec-only`; `concierge` è la tuttofare, senza card. Flussi, progetti, fork e skill del tracker restano nella repo, senza agenti che li usino (ROOM-019)
 - Skill `wellness`: se negli ultimi 30 giorni i dati sono pochi, `chopper` allarga il periodo prima di dire che mancano (ROOM-018)

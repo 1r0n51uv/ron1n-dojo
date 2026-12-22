@@ -31,7 +31,7 @@ services:
       # Tutto il traffico esce dal proxy con l'allowlist.
       HTTPS_PROXY: http://egress:3128
       HTTP_PROXY: http://egress:3128
-      NO_PROXY: localhost,127.0.0.1,ron1nos-proxy
+      NO_PROXY: localhost,127.0.0.1,ron1nos-proxy,voicebox
       # Bot di chopper (ROOM-018): gli IP di riserva di Telegram scavalcano i
       # nomi a dominio e il proxy li rifiuterebbe.
       HERMES_TELEGRAM_DISABLE_FALLBACK_IPS: "true"
@@ -198,6 +198,35 @@ services:
     depends_on:
       - webui
 
+  # Voce dei bot (ROOM-020): Voicebox, solo CPU, con l'API audio in stile
+  # OpenAI che Hermes chiama su voicebox:17493. L'interfaccia, dove si creano
+  # le voci, sta su VOICEBOX_BIND (127.0.0.1) e non ha login. La rete `external` gli
+  # serve per scaricare i modelli da Hugging Face; hermes resta senza internet.
+  voicebox:
+    image: ghcr.io/1r0n51uv/dojo-voicebox:0.7.3
+    restart: unless-stopped
+    environment:
+      LOG_LEVEL: info
+      NUMBA_CACHE_DIR: /tmp/numba_cache
+      VOICEBOX_ALLOWED_HOSTS: voicebox${VOICEBOX_HOSTS:+,}${VOICEBOX_HOSTS:-}
+    ports:
+      - "${VOICEBOX_BIND:-127.0.0.1}:${VOICEBOX_PORT:-17600}:17493"
+    volumes:
+      - voicebox-data:/app/data
+      - voicebox-models:/home/voicebox/.cache/huggingface
+    networks:
+      - internal
+      - external
+    # Voice Design è il modello più grande. Se la RAM del mini PC finisce, il
+    # kernel chiude per primo questo container e non gli altri servizi.
+    mem_limit: 6g
+    memswap_limit: 6g
+    oom_score_adj: 800
+    cpus: 4
+    pids_limit: 512
+    security_opt:
+      - no-new-privileges:true
+
   egress:
     image: ubuntu/squid:6.6-24.04_edge
     restart: unless-stopped
@@ -210,6 +239,8 @@ services:
 
 volumes:
   data:
+  voicebox-data:
+  voicebox-models:
 
 networks:
   # Nessuna rotta verso internet: Hermes esce solo passando da egress.

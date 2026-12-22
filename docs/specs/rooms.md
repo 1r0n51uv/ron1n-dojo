@@ -416,3 +416,25 @@ Accettazione:
       Code quando serve.
 - [ ] `flows/`, `projects/`, `forks/` e le skill del tracker restano nella
       repo, senza agenti che li usino.
+
+### ROOM-020 · La voce dei bot
+
+Stato: proposto
+
+`concierge` e `chopper` rispondono su Telegram anche con un vocale. L'audio lo
+genera Voicebox sul mini PC, senza servizi a pagamento.
+
+Accettazione:
+
+- [ ] `concierge` ha un suo bot Telegram, con i toolset delle altre piattaforme
+      più `tts`, che risponde solo a chi hai approvato.
+- [ ] `concierge` manda un vocale quando glielo chiedi, breve; altrimenti scrive.
+- [ ] Dopo `/voice tts` le risposte arrivano anche come messaggio vocale; dopo
+      `/voice off` solo scritte. Con Voicebox spento il testo arriva lo stesso.
+- [ ] Ogni bot usa il profilo di Voicebox indicato nel suo `config.yaml`: `Test`
+      con Qwen3-TTS 0.6B per `concierge`, `Chopper` per `chopper`.
+- [ ] L'interfaccia di Voicebox, che non ha login, ascolta su 127.0.0.1 o
+      sull'indirizzo Tailscale del mini PC (`VOICEBOX_BIND`), mai su tutte le reti.
+- [ ] Le voci sono predefinite, inventate con Voice Design o di chi ha dato il
+      consenso. Non si clonano doppiatori o altre persone senza consenso.
+- [ ] Se la RAM finisce si chiude Voicebox, non gli altri servizi.

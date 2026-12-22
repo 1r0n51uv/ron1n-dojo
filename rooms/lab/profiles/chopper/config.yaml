@@ -1,7 +1,7 @@
 # Chopper: il medico di bordo. Legge nutrizione e allenamento da ron1nOS, fa
 # il punto, consiglia e cambia la dieta con la tua approvazione. Gli
-# allenamenti sono in sola lettura. Non ha shell, file, GitHub né Kanban. È
-# l'unico agente su Telegram (ROOM-018).
+# allenamenti sono in sola lettura. Non ha shell, file, GitHub né Kanban. Sta
+# anche su Telegram (ROOM-018).
 model:
   # Abbonamento Claude (MODELS-006). Si cambia da Hermes (`hermes model`,
   # dashboard o WebUI) e l'aggiornamento dell'immagine non lo tocca
@@ -27,6 +27,17 @@ unauthorized_dm_behavior: pair
 skills:
   external_dirs:
     - /opt/dojo/skills/wellness
+
+# Voce dei vocali su Telegram (ROOM-020): il profilo `Chopper` di Voicebox. Si
+# accende in chat con `/voice tts` e si spegne con `/voice off`. Voicebox non
+# ha chiavi: `api_key` è un segnaposto che il client pretende.
+tts:
+  provider: openai
+  openai:
+    base_url: http://voicebox:17493/v1
+    api_key: voicebox
+    model: tts-1
+    voice: Chopper
 
 kanban:
   dispatch_in_gateway: false
