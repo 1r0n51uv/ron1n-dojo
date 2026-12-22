@@ -19,6 +19,12 @@ Le formule e i criteri vengono dalla skill `fitness-nutrition` di Hermes
    spiegano, una o due azioni. Confronta con l'obiettivo e con il periodo
    prima, non con valori generici.
 
+Se nel periodo c'è poco o niente, allarga prima di dire che un dato manca:
+`andamento` con `days` 90 (il peso può essere più vecchio di un mese),
+`allenamento_gruppi_muscolari` con abbastanza `weeks` da comprendere le ultime
+sedute, `allenamento_record` con più `days` e `allenamento_sessioni` per il
+dettaglio. Di un dato vecchio di' sempre la data.
+
 Guarda prima quanti giorni sono registrati (`logged`): con meno di 10 su 30
 la media dice poco, e va detto. Il peso si legge come tendenza di 2-4
 settimane, non da un giorno all'altro.
