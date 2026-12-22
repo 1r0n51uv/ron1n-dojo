@@ -1,6 +1,6 @@
-# Concierge (Nico Robin): primo contatto con 1ron51uv, capisce cosa serve e passa il lavoro
-# agli altri agenti con card Kanban. Non scrive file, non ha shell né GitHub.
-# Prima di smistare chiarisce la richiesta con la skill grilling (skills/).
+# Concierge (Nico Robin): la tuttofare di casa. Risponde, consiglia, ricorda e
+# manda da Chopper, da ron1nOS o da Claude Code quando fanno meglio di lei.
+# Non ha file, shell, GitHub, internet né Kanban.
 model:
   # Abbonamento Claude (MODELS-006). Si cambia da Hermes (`hermes model`,
   # dashboard o WebUI) e l'aggiornamento dell'immagine non lo tocca
@@ -15,14 +15,9 @@ providers:
     stale_timeout_seconds: 900
 
 platform_toolsets:
-  cli: [kanban, clarify, skills, todo, memory]
+  cli: [clarify, todo, memory]
   # WebUI (ROOM-009) via API del gateway.
-  api_server: [kanban, clarify, skills, todo, memory]
-
-skills:
-  external_dirs:
-    - /opt/dojo/flows
-    - /opt/dojo/skills
+  api_server: [clarify, todo, memory]
 
 kanban:
   dispatch_in_gateway: false
@@ -31,22 +26,10 @@ approvals:
   mode: manual
   cron_mode: deny
   unattended_mode: deny
-  # Mai, nemmeno con approvazione: il merge e le operazioni distruttive
-  # restano tue.
-  deny:
-    - "gh pr merge*"
-    - "gh repo delete*"
-    - "gh api * -X DELETE*"
-    - "git push --force*"
-    - "git push -f*"
-    - "git push * main"
-    - "git push origin HEAD:main*"
 
 # Login della CLI di Claude nel volume della room (`dojo.sh claude`), niente
 # telemetria.
-# dojo-kanban-archive (FLOW-012): tool kanban_archive per togliere le card.
 plugins:
-  enabled: [dojo-kanban-archive]
   entries:
     claude-subscription-directsdk-experimental:
       settings:

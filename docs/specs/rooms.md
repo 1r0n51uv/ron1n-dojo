@@ -333,7 +333,7 @@ Accettazione:
 
 ### ROOM-017 · Fork allineati all'upstream
 
-Stato: proposto
+Stato: rimosso (2026-12-22, con l'agente `keeper`)
 
 L'agente `keeper` (Kakashi) tiene i fork di ron1n (`forks/*.yaml`: `repo` e
 `upstream`) allineati ai progetti originali: quando upstream pubblica una
@@ -399,3 +399,20 @@ Accettazione:
       a `CHOPPER_TELEGRAM_ALLOWED_USERS`; agli altri dà solo un codice.
 - [ ] Niente diagnosi né deficit estremi; i segnali d'allarme rimandano a un
       medico.
+
+### ROOM-019 · Un dojo di casa
+
+Stato: proposto
+
+La room tiene solo gli agenti che servono in casa: `concierge`, `chopper` e
+`image-chef`. Gli agenti di sviluppo escono; il codice lo scrive Claude Code.
+
+Accettazione:
+
+- [ ] Non esistono i profiles `strategist`, `designer`, `builder`, `reviewer`
+      e `keeper`, né le loro chiavi in `dojo.env.example`.
+- [ ] `concierge` ha i toolset `clarify`, `todo` e `memory`: niente card,
+      file, shell, GitHub o internet. Manda da Chopper, da ron1nOS o da Claude
+      Code quando serve.
+- [ ] `flows/`, `projects/`, `forks/` e le skill del tracker restano nella
+      repo, senza agenti che li usino.
