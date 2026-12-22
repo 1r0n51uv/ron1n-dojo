@@ -6,6 +6,7 @@ merge.
 
 ## 2026-12-22
 
+- Nuovo agente `chopper`, il benessere: legge nutrizione, ricette e allenamento da ron1nOS, fa il punto e cambia la dieta, ogni volta con la tua approvazione (plugin `dojo-wellness`, skill `wellness`); gli allenamenti sono in sola lettura. È l'unico agente su Telegram, che torna solo per lui; ron1nOS si raggiunge da `ron1nos-proxy` (ROOM-018)
 - `image-chef` genera le foto con Cloudflare Workers AI (FLUX.2 Klein 4B, quota gratuita) al posto del login ChatGPT: plugin `image_gen/dojo-cloudflare`, credenziali `IMAGE_CHEF_CLOUDFLARE_*` in `dojo.env`, prompt in inglese ed egress verso `api.cloudflare.com`. `dojo.sh` accetta le chiavi di un agente con il trattino nel nome e i cron degli agenti spenti restano in pausa (ROOM-016, ROOM-017) ([#44](https://github.com/1r0n51uv/ron1n-dojo/pull/44))
 
 ## 2026-11-25

@@ -50,7 +50,8 @@ sopra Hermes. Il PC Windows con WSL2 serve solo per le prove.
 - L'**egress** passa dal proxy Squid `egress` con allowlist di domini; la
   rete `internal` non ha rotta verso internet.
 - La **WebUI** è l'unico canale: password in `webui.env` e, da fuori,
-  Cloudflare Access. Telegram è uscito dal dojo (ROOM-002).
+  Cloudflare Access. Telegram è uscito dal dojo (ROOM-002), tranne che per
+  `chopper` (ROOM-018).
 - Su **GitHub** gli agenti usano il tuo account con un token fine-grained
   per agente, limitato ai repo dei progetti. Le loro PR risultano tue,
   quindi i repo app chiedono la CI verde ma non un'approvazione: il merge
@@ -110,6 +111,7 @@ tutti i profiles (multiplexing) e il dispatcher Kanban.
 | `designer` (Bulma)       | flows, mockup e note UI/UX in `docs/design/` e nella issue; niente codice                                                    | file, terminal, vision, kanban, clarify, skills, todo, memory         | contents, pull requests, issues: scrittura    |
 | `builder` (Edward)       | implementazione con test, `npm run check`, PR con il riferimento alla issue                                                  | file, terminal, code_execution, kanban, clarify, skills, todo, memory | contents, pull requests: scrittura            |
 | `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                       | image_gen, file                                                       | nessuno                                       |
+| `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione; anche su Telegram  | wellness, clarify, skills, memory                                     | nessuno                                       |
 | `keeper` (Kakashi)       | tiene allineati i fork all'upstream: a ogni release nuova unisce il tag, adatta, traduce e apre la PR di sync; non fa merge  | file, terminal, skills, todo, memory                                  | contents, pull requests, workflows: scrittura |
 | `reviewer` (L)           | accantonato, non in `DOJO_AGENTS` di default; review contro specifica e regole, commento sulla PR, card indietro o PR pronta | terminal, kanban, clarify, skills, todo, memory                       | contents: lettura; pull requests: scrittura   |
 

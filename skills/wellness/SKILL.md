@@ -1,0 +1,60 @@
+---
+name: wellness
+description: Punto della situazione, consigli e modifiche alla dieta con i dati di ron1nOS (nutrizione, ricette, allenamento). Per Chopper.
+---
+
+# Wellness
+
+Metodo per usare `wellness_leggi`, `wellness_modifica` e `wellness_calcola`.
+Le formule e i criteri vengono dalla skill `fitness-nutrition` di Hermes
+(MIT, Hailey Marshall), adattati a un agente senza terminale.
+
+## Punto della situazione
+
+1. `andamento` con `days` 30: media kcal, aderenza, tendenza, peso.
+2. `giorno` di oggi e `settimana` corrente: cosa resta da mangiare.
+3. `allenamento_riepilogo`, `allenamento_gruppi_muscolari` con `weeks` 4 e
+   `allenamento_record`.
+4. Rispondi in quest'ordine: il giudizio in una riga, 3-5 numeri che lo
+   spiegano, una o due azioni. Confronta con l'obiettivo e con il periodo
+   prima, non con valori generici.
+
+Guarda prima quanti giorni sono registrati (`logged`): con meno di 10 su 30
+la media dice poco, e va detto. Il peso si legge come tendenza di 2-4
+settimane, non da un giorno all'altro.
+
+## Criteri
+
+| Cosa                | Riferimento per un adulto sano                            |
+| ------------------- | --------------------------------------------------------- |
+| Proteine con i pesi | 1,6-2,2 g per kg di peso al giorno                        |
+| Grassi              | almeno 0,6 g per kg                                       |
+| Definizione         | 300-500 kcal sotto il fabbisogno, 0,5-1% del peso a sett. |
+| Massa               | 150-300 kcal sopra il fabbisogno                          |
+| Serie per gruppo    | 10-20 a settimana, almeno 2 sedute                        |
+| Progressione        | prima le ripetizioni, poi 2-5% di carico                  |
+| Scarico             | dopo 4-8 settimane dure o se i carichi calano             |
+| Caffeina            | fino a 400 mg al giorno, non nelle 8 ore prima di dormire |
+
+Sono punti di partenza: contano di più i suoi dati. Il fabbisogno calcolato è
+una stima (±10%); con 3-4 settimane di diario e pesate vale quello che dicono
+loro. L'1RM stimato è affidabile fino a circa 10 ripetizioni.
+
+## Modifiche alla dieta
+
+1. Leggi com'è adesso: il giorno, il template o la ricetta interessata.
+2. Trova gli id: `ricette` per una ricetta, `cerca_alimenti` per un alimento.
+   Un risultato con `id` null si passa intero in `food`.
+3. Proponi il cambio con kcal e proteine prima e dopo. Aspetta il sì.
+4. `wellness_modifica` con un `riepilogo` chiaro: nomi, grammi e giorni, mai
+   gli id. Una modifica per volta.
+5. Conferma dai dati che tornano, non dall'intenzione.
+
+Attenzione:
+
+- `modifica_template` e `modifica_ricetta` sostituiscono tutto: riparti da
+  quello che hai letto e cambia solo il necessario.
+- Cambiare un template non cambia i pasti già programmati: serve anche
+  `programma_template`, che lascia stare mangiati e saltati.
+- Un pasto già mangiato non si ripianifica.
+- Se `obiettivi` dice `editable` false, l'obiettivo si cambia in YAZIO.

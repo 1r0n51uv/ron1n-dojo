@@ -31,7 +31,10 @@ services:
       # Tutto il traffico esce dal proxy con l'allowlist.
       HTTPS_PROXY: http://egress:3128
       HTTP_PROXY: http://egress:3128
-      NO_PROXY: localhost,127.0.0.1
+      NO_PROXY: localhost,127.0.0.1,ron1nos-proxy
+      # Bot di chopper (ROOM-018): gli IP di riserva di Telegram scavalcano i
+      # nomi a dominio e il proxy li rifiuterebbe.
+      HERMES_TELEGRAM_DISABLE_FALLBACK_IPS: "true"
       # API del gateway per la WebUI (ROOM-009), solo sulla rete internal. La
       # chiave sta nel .env di ogni profile: senza chiave l'API non parte.
       API_SERVER_ENABLED: "true"
@@ -103,6 +106,22 @@ services:
     read_only: true
     depends_on:
       - hermes
+
+  # Uscita di chopper verso ron1nOS (ROOM-018): inoltra `ron1nos-proxy:8080`
+  # della rete internal a ron1nOS sulla rete `proxy`. Serve il token di
+  # ron1nOS, che sta solo nel .env di chopper. Solo TCP.
+  ron1nos-proxy:
+    image: alpine/socat:1.8.1.1
+    restart: unless-stopped
+    command: ["TCP-LISTEN:8080,fork,reuseaddr", "TCP:ron1nos:8080"]
+    networks:
+      internal: {}
+      proxy: {}
+    mem_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
 
   # WebUI hermes-webui (ROOM-009). Le chat passano dall'API del gateway,
   # quindi i tool degli agenti girano nel container hermes con i loro
