@@ -13,6 +13,7 @@ rooms (`/opt/dojo/skills`) e ogni profile la carica con
 | [handoff-brief](handoff-brief/SKILL.md)           | chi crea una card per un altro agente   | modello fisso della consegna: obiettivo, criteri, decisioni, repo e riferimenti, con il completion contract |
 | [tracker-github](tracker-github/SKILL.md)         | strategist, designer, builder, reviewer | issue di un progetto con tracker GitHub: leggere, creare, commentare, stato, assegnatario                   |
 | [tracker-jira](tracker-jira/SKILL.md)             | strategist, designer, builder, reviewer | le stesse operazioni su Jira Cloud, con il server MCP `atlassian`                                           |
+| [wellness](wellness/SKILL.md)                     | Chopper (`chopper`)                     | punto della situazione, criteri e modifiche alla dieta con i dati di ron1nOS                                |
 
 Le domande a scelta multipla passano sempre dal tool `clarify`, con le
 opzioni in `choices`.

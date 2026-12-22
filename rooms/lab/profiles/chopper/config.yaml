@@ -1,0 +1,48 @@
+# Chopper: il medico di bordo. Legge nutrizione e allenamento da ron1nOS, fa
+# il punto, consiglia e cambia la dieta con la tua approvazione. Gli
+# allenamenti sono in sola lettura. Non ha shell, file, GitHub né Kanban. È
+# l'unico agente su Telegram (ROOM-018).
+model:
+  # Abbonamento Claude (MODELS-006). Si cambia da Hermes (`hermes model`,
+  # dashboard o WebUI) e l'aggiornamento dell'immagine non lo tocca
+  # (MODELS-007, ROOM-012).
+  provider: "claude-subscription-directsdk-experimental"
+  default: "sonnet"
+  context_length: 200000
+
+# Una chiamata appesa senza output non tiene ferma una richiesta per 30 minuti.
+providers:
+  claude-subscription-directsdk-experimental:
+    stale_timeout_seconds: 900
+
+platform_toolsets:
+  cli: [wellness, clarify, skills, memory]
+  api_server: [wellness, clarify, skills, memory]
+  telegram: [wellness, clarify, skills, memory]
+
+# A chi non conosce il bot dà solo un codice: finché non lo approvi con
+# `hermes -p chopper pairing approve telegram <codice>` non risponde.
+unauthorized_dm_behavior: pair
+
+skills:
+  external_dirs:
+    - /opt/dojo/skills/wellness
+
+kanban:
+  dispatch_in_gateway: false
+
+# `manual` tiene viva la conferma di ogni modifica alla dieta (dojo-wellness).
+approvals:
+  mode: manual
+  cron_mode: deny
+  unattended_mode: deny
+
+# Login della CLI di Claude nel volume della room (`dojo.sh claude`), niente
+# telemetria.
+plugins:
+  enabled: [dojo-wellness]
+  entries:
+    claude-subscription-directsdk-experimental:
+      settings:
+        claude_config_dir: /opt/data/claude
+        claude_code_telemetry: false

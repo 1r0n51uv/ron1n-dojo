@@ -1,0 +1,26 @@
+# Il pezzo di ron1nOS che la room può raggiungere (ROOM-018): nutrizione, e
+# allenamenti in sola lettura. Il resto, documenti compresi, è 403. Il
+# filtro sta qui e non solo nel plugin perché ron1nOS può girare senza login
+# e nel container di Hermes ci sono anche agenti con il terminale.
+{
+	admin off
+	auto_https off
+	persist_config off
+}
+
+:8080 {
+	@nutrizione path /api/v1/nutrition/*
+	@allenamento {
+		method GET
+		path /api/v1/workout/*
+	}
+	handle @nutrizione {
+		reverse_proxy ron1nos:8080
+	}
+	handle @allenamento {
+		reverse_proxy ron1nos:8080
+	}
+	handle {
+		respond "Non permesso" 403
+	}
+}

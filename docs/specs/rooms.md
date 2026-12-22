@@ -35,7 +35,8 @@ Stato: rimosso
 Telegram esce dal dojo: niente bot, `TELEGRAM_*` in `dojo.env`, toolset
 `telegram` né `api.telegram.org` nell'egress. L'unico canale è la WebUI
 (ROOM-009), con la sua password e, fuori casa, Cloudflare Access; con
-Telegram esce anche FLOW-005.
+Telegram esce anche FLOW-005. Dal 2026-12-22 fa eccezione solo `chopper`
+(ROOM-018).
 
 ### ROOM-003 · Permessi minimi per agente
 
@@ -47,7 +48,7 @@ Accettazione:
 
 - [ ] I toolset di ogni profile sono elencati in `platform_toolsets` per
       `cli` e `api_server`, uguali fra loro; nessun toolset `acp` né
-      `telegram`.
+      `telegram`, che ha solo `chopper` (ROOM-018).
 - [ ] Token GitHub fine-grained del tuo account, uno per agente, limitati ai
       repo dei progetti: strategist e designer con contents, pull requests e
       issues in scrittura; builder con contents, pull requests e issues in
@@ -374,3 +375,27 @@ Accettazione:
   degli altri. Il confine vero sono container, egress e token limitati.
 - `conduit_push` non è nell'immagine né a versione fissata: lo installa e lo
   aggiorna Conduit nel volume. Da portare nell'immagine se diventa stabile.
+
+### ROOM-018 · Chopper, il benessere
+
+Stato: proposto
+
+L'agente `chopper` legge nutrizione, ricette e allenamento da ron1nOS, fa il
+punto, consiglia e cambia la dieta. Ci si parla dalla WebUI e da Telegram.
+
+Accettazione:
+
+- [ ] Il profile ha i toolset `wellness`, `clarify`, `skills` e `memory`,
+      uguali per `cli`, `api_server` e `telegram`: niente shell, file o GitHub.
+- [ ] `ron1nos-proxy` lascia passare solo `/nutrition` e la lettura di
+      `/workout`; il resto di ron1nOS è 403 per tutta la room. Il plugin
+      `dojo-wellness` usa solo le rotte dei suoi elenchi.
+- [ ] Gli allenamenti sono in sola lettura; della dieta non si eliminano
+      ricette, template, alimenti o integratori.
+- [ ] Ogni modifica aspetta la tua approvazione, che mostra i dati inviati.
+      Negata, scaduta o senza nessuno che risponda, non parte; "sempre" non
+      vale per la modifica dopo.
+- [ ] Il bot risponde solo a chi hai approvato con il codice di abbinamento o
+      a `CHOPPER_TELEGRAM_ALLOWED_USERS`; agli altri dà solo un codice.
+- [ ] Niente diagnosi né deficit estremi; i segnali d'allarme rimandano a un
+      medico.
