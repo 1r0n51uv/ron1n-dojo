@@ -313,8 +313,10 @@ Accettazione:
 
 - [ ] Il profile `image-chef` ha solo il toolset `image_gen`, uguale
       per `cli` e `api_server`, e nessun token GitHub (ROOM-003).
-- [ ] Le immagini le genera il backend `openai-codex` di Hermes (gpt-image-2)
-      con il login ChatGPT del dojo (MODELS-005): nessuna `OPENAI_API_KEY`.
+- [ ] Claude scrive il prompt e il plugin `image_gen/dojo-cloudflare` genera la
+      foto con FLUX.2 Klein 4B su Cloudflare Workers AI, nella quota gratuita:
+      nessun abbonamento oltre a Claude. Account ID e token stanno in
+      `dojo.env` e arrivano solo a `image-chef`.
 - [ ] Le immagini generate finiscono in `foto-ricette/` della cartella di
       lavoro (compose la monta su `cache/generated/images` del profile) e
       l'agente risponde `FATTO` con il percorso del file; ron1nOS lo legge da lì.
@@ -325,8 +327,8 @@ Accettazione:
       del gateway; nessuna porta è pubblicata sull'host.
 - [ ] `dojo.sh up` crea `foto-ricette/` nella cartella di lavoro: ron1nOS la
       monta in sola lettura e serve le foto da lì.
-- [ ] Un login ChatGPT mancante o scaduto dà `ERRORE` con il motivo, senza
-      ritentare all'infinito.
+- [ ] Un token mancante o rifiutato, o la quota finita, dà `ERRORE` con il
+      motivo, senza ritentare all'infinito.
 
 ### ROOM-017 · Fork allineati all'upstream
 
@@ -346,6 +348,7 @@ Accettazione:
       contents, pull requests e workflows in scrittura (ROOM-003).
 - [ ] `approvals.deny` blocca `gh pr merge`, `gh release`, `gh workflow run`,
       push forzati e push su `main`: il keeper non unisce né pubblica.
+- [ ] Con `keeper` fuori da `DOJO_AGENTS` il suo job cron resta in pausa.
 - [ ] `dojo-seed` copia `scripts/` del profile nel suo home e crea o aggiorna
       per nome il job cron di `cron.yaml` a ogni avvio (ROOM-012): il job
       `fork-sync` gira ogni 6 ore con `upstream-monitor.py` come monitor.

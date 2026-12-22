@@ -1,6 +1,6 @@
 # Image Chef: fotografa i piatti delle ricette di ron1nOS. Riceve nome,
-# ingredienti e procedimento, genera una foto con l'abbonamento ChatGPT
-# (backend image_gen openai-codex, gpt-image-2) e la salva nella cartella
+# ingredienti e procedimento, scrive il prompt con Claude, genera la foto con
+# Cloudflare Workers AI (FLUX.2 Klein 4B) e la salva nella cartella
 # condivisa con ron1nOS (le immagini di image_gen finiscono in
 # `cache/generated/images`, che compose monta su `foto-ricette`). Non ha
 # shell, file, GitHub né Kanban.
@@ -17,10 +17,10 @@ providers:
   claude-subscription-directsdk-experimental:
     stale_timeout_seconds: 900
 
-# Le immagini le genera il login ChatGPT del dojo (`hermes auth add
-# openai-codex`, MODELS-005): nessuna chiave API.
+# Plugin della lab (plugins/image_gen/dojo-cloudflare), con Account ID e token
+# di dojo.env: quota giornaliera gratuita di Workers AI.
 image_gen:
-  provider: openai-codex
+  provider: dojo-cloudflare
 
 platform_toolsets:
   cli: [image_gen]

@@ -92,6 +92,8 @@ jobs:
           py=/opt/hermes/.venv/bin/python
           docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/concierge lab $py - kanban-archive < rooms/lab/tests/plugins.py
           docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/strategist lab $py - spec-only < rooms/lab/tests/plugins.py
+          # Backend delle foto di image-chef (ROOM-016), con l'API finta.
+          docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/image-chef lab $py - cloudflare < rooms/lab/tests/plugins.py
           # Il modello scelto da Hermes resta dopo un riavvio (MODELS-007).
           # Hermes può riscrivere il config togliendo le virgolette.
           conf=/opt/data/profiles/builder/config.yaml

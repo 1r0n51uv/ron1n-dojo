@@ -58,6 +58,8 @@ DOJO_WORK=${DOJO_WORK:-$dojo_dir/$room}
 DOJO_WORK=${DOJO_WORK/#\~/$HOME}
 DOJO_UID=$(id -u)
 DOJO_GID=$(id -g)
+# Per dojo-seed: i cron degli agenti spenti restano in pausa.
+DOJO_AGENTS="${accesi[*]}"
 WEBUI_PORT=$(val WEBUI_PORT)
 DASHBOARD_PORT=$(val DASHBOARD_PORT)
 WEBUI_BIND=$(val WEBUI_BIND)
@@ -70,7 +72,7 @@ DASHBOARD_BIND=$(val DASHBOARD_BIND)
 DASHBOARD_PUBLIC_URL=$(val DASHBOARD_PUBLIC_URL)
 [[ -z $DASHBOARD_PUBLIC_URL || $DASHBOARD_PUBLIC_URL =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] ||
   die "DASHBOARD_PUBLIC_URL in $conf deve essere un indirizzo come https://hermes.ron1n.space, non $DASHBOARD_PUBLIC_URL"
-export DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
+export DOJO_AGENTS DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
 
 compose() {
   docker compose --project-directory "$base" -f "$base/compose.yaml" "$@"
@@ -118,10 +120,17 @@ create_credentials() {
 # Chiavi di dojo.env che non vanno agli agenti: sono per compose e dojo.sh.
 di_dojo() { [[ $1 == DOJO_* || $1 == *_PORT || $1 == WEBUI_* || $1 == DASHBOARD_* ]]; }
 
+# Il prefisso delle chiavi di un agente: image-chef -> IMAGE_CHEF_.
+prefisso() {
+  local P=${1^^}
+  echo "${P//-/_}_"
+}
+
 # Le chiavi di dojo.env.example di un agente, senza il prefisso
 # (BUILDER_GH_TOKEN -> GH_TOKEN).
 chiavi_agente() {
-  local P=${1^^}_
+  local P
+  P=$(prefisso "$1")
   sed -n "s/^${P}\([A-Z0-9_]*\)=.*/\1/p" "$radice/dojo.env.example"
 }
 
@@ -129,12 +138,13 @@ chiavi_agente() {
 # d'agente), quelli dell'agente senza prefisso se è acceso, e l'API del
 # gateway per la WebUI. Un agente spento non ha token.
 env_profile() {
-  local p=$1 k altro P=${1^^}_ comune
+  local p=$1 k altro P comune
+  P=$(prefisso "$p")
   for k in "${!cfg[@]}"; do
     di_dojo "$k" && continue
     comune=1
     for altro in "${tutti[@]}"; do
-      [[ $k == "${altro^^}"_* ]] && comune=
+      [[ $k == "$(prefisso "$altro")"* ]] && comune=
     done
     if [[ -n $comune ]]; then
       echo "$k=${cfg[$k]}"
@@ -307,7 +317,7 @@ status() {
       continue
     fi
     while IFS= read -r k; do
-      verify "$p $k" "${p^^}_$k vuoto in $conf" has_value "${p^^}_$k"
+      verify "$p $k" "$(prefisso "$p")$k vuoto in $conf" has_value "$(prefisso "$p")$k"
     done < <(chiavi_agente "$p")
   done
   if usa_jira; then
