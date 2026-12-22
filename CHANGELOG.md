@@ -6,6 +6,7 @@ merge.
 
 ## 2026-12-22
 
+- README rifatto: badge, gli agenti di oggi, come sono isolati e screenshot della WebUI
 - Il dojo diventa di casa: via gli agenti `strategist`, `designer`, `builder`, `reviewer` e `keeper` con il plugin `dojo-spec-only`; `concierge` è la tuttofare, senza card. Flussi, progetti, fork e skill del tracker restano nella repo, senza agenti che li usino (ROOM-019)
 - Skill `wellness`: se negli ultimi 30 giorni i dati sono pochi, `chopper` allarga il periodo prima di dire che mancano (ROOM-018)
 - Nuovo agente `chopper`, il benessere: legge nutrizione, ricette e allenamento da ron1nOS, fa il punto e cambia la dieta, ogni volta con la tua approvazione (plugin `dojo-wellness`, skill `wellness`); gli allenamenti sono in sola lettura. È l'unico agente su Telegram, che torna solo per lui; `ron1nos-proxy` lascia passare solo quella parte di ron1nOS (ROOM-018) ([#45](https://github.com/1r0n51uv/ron1n-dojo/pull/45))
