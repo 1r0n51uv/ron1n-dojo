@@ -94,9 +94,10 @@ RUN py=/opt/hermes/.venv/bin/python deps=/opt/mcp-atlassian \
 COPY rooms/lab/profiles /opt/dojo/profiles
 # I plugin nostri, fra quelli inclusi in Hermes (di root, in sola lettura
 # per gli agenti): dojo-spec-only (FLOW-006), acceso nello strategist, e
-# dojo-kanban-archive (FLOW-012), acceso in tutti i profiles.
+# dojo-kanban-archive (FLOW-012), acceso in tutti i profiles, e
+# image_gen/dojo-cloudflare (ROOM-016), il backend delle foto di image-chef.
 COPY rooms/lab/plugins/ /opt/hermes/plugins/
-RUN for p in dojo-spec-only dojo-kanban-archive; do \
+RUN for p in dojo-spec-only dojo-kanban-archive image_gen/dojo-cloudflare; do \
       /opt/hermes/.venv/bin/python -m py_compile "/opt/hermes/plugins/$p/__init__.py"; \
     done
 COPY flows /opt/dojo/flows

@@ -26,6 +26,8 @@ services:
       # File degli agenti di proprietà dell'utente del mini PC (ROOM-011).
       HERMES_UID: ${DOJO_UID:-1000}
       HERMES_GID: ${DOJO_GID:-1000}
+      # Agenti accesi: dojo-seed mette in pausa i cron degli altri (ROOM-017).
+      DOJO_AGENTS: ${DOJO_AGENTS:-}
       # Tutto il traffico esce dal proxy con l'allowlist.
       HTTPS_PROXY: http://egress:3128
       HTTP_PROXY: http://egress:3128

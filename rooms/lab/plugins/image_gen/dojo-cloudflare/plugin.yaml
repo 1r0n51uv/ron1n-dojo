@@ -1,0 +1,9 @@
+name: dojo-cloudflare
+version: "1.0"
+description: >-
+  Backend image_gen di image-chef: FLUX.2 Klein 4B su Cloudflare Workers AI,
+  nella quota giornaliera gratuita.
+kind: backend
+requires_env:
+  - CLOUDFLARE_ACCOUNT_ID
+  - CLOUDFLARE_API_TOKEN

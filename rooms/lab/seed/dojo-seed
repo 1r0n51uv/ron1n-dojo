@@ -12,6 +12,7 @@ gateway (/etc/cont-init.d/016-dojo-seed). Per ogni profile in
   `.dojo-seed` nel profile segna il primo seed;
 - copia `scripts/` del profile (script dei cron) in `scripts/` del suo home e,
   se c'è `cron.yaml`, crea o aggiorna per nome il job cron (ROOM-017);
+- mette in pausa quel job se l'agente non è in DOJO_AGENTS (vuota: tutti accesi);
 - non tocca .env, memoria e sessioni.
 
 Un errore su un profile non ferma gli altri né l'avvio della room.
@@ -19,6 +20,7 @@ Un errore su un profile non ferma gli altri né l'avvio della room.
 
 import io
 import json
+import os
 import shutil
 import subprocess
 import sys
@@ -92,6 +94,10 @@ def semina_cron(nome: str, dest: Path) -> None:
     c = yaml.load(f.read_text(encoding="utf-8"))
     hermes = shutil.which("hermes") or "/opt/hermes/.venv/bin/hermes"
     job = trova_job(dest, c["name"])
+    accesi = os.environ.get("DOJO_AGENTS", "").split()
+    acceso = not accesi or nome in accesi
+    if not acceso and not job:
+        return
     comune = ["--name", c["name"], "--deliver", c.get("deliver", "local")]
     for skill in c.get("skills", []):
         comune += ["--skill", skill]
@@ -112,6 +118,11 @@ def semina_cron(nome: str, dest: Path) -> None:
     r = subprocess.run(cmd, capture_output=True, text=True)
     if r.returncode != 0:
         raise RuntimeError(f"hermes cron: {(r.stderr or r.stdout).strip()[-400:]}")
+    # Un agente spento non lavora nemmeno a orario; riacceso, il job riparte.
+    job = job or trova_job(dest, c["name"])
+    if job:
+        azione = "resume" if acceso else "pause"
+        subprocess.run([hermes, "-p", nome, "cron", azione, job], check=True, capture_output=True)
     print(f"[dojo-seed] cron {c['name']} {'aggiornato' if job else 'creato'} per {nome}")
 
 

@@ -126,6 +126,7 @@ config() {
   # reviewer, accantonato, si riaccende a mano (FLOW-001).
   for p in $(env_get "$esempio" DOJO_AGENTS); do
     P=${p^^}
+    P=${P//-/_}
     echo >/dev/tty
     info "$(sed -n '1s/^# //p' "$DIR/rooms/lab/profiles/$p/SOUL.md")"
     if ! ask_yes "Accendere $p?" s; then
