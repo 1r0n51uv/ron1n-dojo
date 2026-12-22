@@ -387,15 +387,15 @@ Accettazione:
 
 - [ ] Il profile ha i toolset `wellness`, `clarify`, `skills` e `memory`,
       uguali per `cli`, `api_server` e `telegram`: niente shell, file o GitHub.
-- [ ] Il plugin `dojo-wellness` raggiunge solo le rotte dei suoi elenchi,
-      `/nutrition` e `/workout`: il token di ron1nOS varrebbe per tutto.
+- [ ] `ron1nos-proxy` lascia passare solo `/nutrition` e la lettura di
+      `/workout`; il resto di ron1nOS è 403 per tutta la room. Il plugin
+      `dojo-wellness` usa solo le rotte dei suoi elenchi.
 - [ ] Gli allenamenti sono in sola lettura; della dieta non si eliminano
       ricette, template, alimenti o integratori.
 - [ ] Ogni modifica aspetta la tua approvazione, che mostra i dati inviati.
       Negata, scaduta o senza nessuno che risponda, non parte; "sempre" non
       vale per la modifica dopo.
-- [ ] Il bot risponde solo a `CHOPPER_TELEGRAM_ALLOWED_USERS`; agli altri non
-      risponde affatto.
-- [ ] ron1nOS si raggiunge solo da `ron1nos-proxy:8080`, sulla rete interna.
+- [ ] Il bot risponde solo a chi hai approvato con il codice di abbinamento o
+      a `CHOPPER_TELEGRAM_ALLOWED_USERS`; agli altri dà solo un codice.
 - [ ] Niente diagnosi né deficit estremi; i segnali d'allarme rimandano a un
       medico.

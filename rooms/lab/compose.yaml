@@ -107,20 +107,22 @@ services:
     depends_on:
       - hermes
 
-  # Uscita di chopper verso ron1nOS (ROOM-018): inoltra `ron1nos-proxy:8080`
-  # della rete internal a ron1nOS sulla rete `proxy`. Serve il token di
-  # ron1nOS, che sta solo nel .env di chopper. Solo TCP.
+  # Uscita di chopper verso ron1nOS (ROOM-018): `ron1nos-proxy:8080` sulla
+  # rete internal lascia passare solo nutrizione e lettura degli allenamenti.
   ron1nos-proxy:
-    image: alpine/socat:1.8.1.1
+    image: caddy:2.10-alpine
     restart: unless-stopped
-    command: ["TCP-LISTEN:8080,fork,reuseaddr", "TCP:ron1nos:8080"]
+    volumes:
+      - ./ron1nos-proxy:/etc/caddy:ro
     networks:
       internal: {}
       proxy: {}
-    mem_limit: 64m
+    mem_limit: 128m
     security_opt:
       - no-new-privileges:true
     cap_drop: [ALL]
+    # Il binario di Caddy ce l'ha fra le sue capability: senza non parte.
+    cap_add: [NET_BIND_SERVICE]
     read_only: true
 
   # WebUI hermes-webui (ROOM-009). Le chat passano dall'API del gateway,

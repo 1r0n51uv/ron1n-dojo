@@ -20,8 +20,9 @@ platform_toolsets:
   api_server: [wellness, clarify, skills, memory]
   telegram: [wellness, clarify, skills, memory]
 
-# A chi non è in CHOPPER_TELEGRAM_ALLOWED_USERS non risponde affatto.
-unauthorized_dm_behavior: ignore
+# A chi non conosce il bot dà solo un codice: finché non lo approvi con
+# `hermes -p chopper pairing approve telegram <codice>` non risponde.
+unauthorized_dm_behavior: pair
 
 skills:
   external_dirs:

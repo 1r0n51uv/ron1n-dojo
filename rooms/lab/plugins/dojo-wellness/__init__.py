@@ -1,9 +1,8 @@
 """I dati di benessere di ron1nOS per chopper (ROOM-018).
 
-Il token di ron1nOS vale per tutte le sue rotte, documenti compresi: il
-confine lo mette questo plugin. L'agente non sceglie mai un indirizzo, ma una
-risorsa o un'azione degli elenchi qui sotto; il resto di ron1nOS e ogni
-modifica agli allenamenti restano fuori.
+L'agente non sceglie mai un indirizzo, ma una risorsa o un'azione degli
+elenchi qui sotto. Il resto di ron1nOS e ogni modifica agli allenamenti
+restano fuori, e `ron1nos-proxy` li rifiuta comunque.
 
 - ``wellness_leggi``: solo GET, nutrizione e allenamento.
 - ``wellness_modifica``: solo dieta. Prima di ogni chiamata l'hook
@@ -22,7 +21,7 @@ from urllib.parse import quote
 import requests
 from agent.secret_scope import get_secret
 
-# Inoltro TCP verso ron1nOS sulla rete interna (compose.yaml).
+# Filtro davanti a ron1nOS sulla rete interna (compose.yaml).
 BASE = "http://ron1nos-proxy:8080/api/v1"
 TIMEOUT = (10, 60)
 MAX_CARATTERI = 60_000
@@ -145,8 +144,10 @@ CALCOLA = {
 }
 
 
-def _token() -> str:
-    return (get_secret("RON1NOS_TOKEN", "") or "").strip()
+def _intestazioni() -> dict:
+    """Il token serve solo se ron1nOS ha il login acceso (AUTH-005)."""
+    token = (get_secret("RON1NOS_TOKEN", "") or "").strip()
+    return {"Authorization": f"Bearer {token}"} if token else {}
 
 
 def _percorso(modello: str, args: dict) -> str:
@@ -165,17 +166,14 @@ def _percorso(modello: str, args: dict) -> str:
 
 
 def _chiama(metodo: str, percorso: str, **kwargs) -> dict:
-    token = _token()
-    if not token:
-        raise ValueError("manca CHOPPER_RON1NOS_TOKEN in dojo.env")
     with requests.Session() as s:
         # ron1nOS sta sulla rete interna: niente proxy dell'egress.
         s.trust_env = False
         r = s.request(
-            metodo, BASE + percorso, headers={"Authorization": f"Bearer {token}"}, timeout=TIMEOUT,
+            metodo, BASE + percorso, headers=_intestazioni(), timeout=TIMEOUT,
             allow_redirects=False, **kwargs)
     if r.status_code == 401:
-        raise ValueError("ron1nOS rifiuta il token: controlla CHOPPER_RON1NOS_TOKEN in dojo.env")
+        raise ValueError("ron1nOS chiede il login: metti un suo token in CHOPPER_RON1NOS_TOKEN, in dojo.env")
     if r.status_code == 204:
         return {"ok": True}
     try:
@@ -282,12 +280,7 @@ def approvazione(tool_name: str = "", args: dict | None = None, **_) -> dict | N
 
 
 def register(ctx) -> None:
-    def visibile() -> bool:
-        return bool(_token())
-
-    ctx.register_tool(
-        name="wellness_leggi", toolset="wellness", schema=LEGGI, handler=leggi, check_fn=visibile, emoji="📊")
-    ctx.register_tool(
-        name="wellness_modifica", toolset="wellness", schema=MODIFICA, handler=modifica, check_fn=visibile, emoji="🥗")
+    ctx.register_tool(name="wellness_leggi", toolset="wellness", schema=LEGGI, handler=leggi, emoji="📊")
+    ctx.register_tool(name="wellness_modifica", toolset="wellness", schema=MODIFICA, handler=modifica, emoji="🥗")
     ctx.register_tool(name="wellness_calcola", toolset="wellness", schema=CALCOLA, handler=calcola, emoji="🧮")
     ctx.register_hook("pre_tool_call", approvazione)
