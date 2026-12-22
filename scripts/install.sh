@@ -122,8 +122,7 @@ config() {
   info "Cartella che contiene quelle delle rooms (la lab lavora in <cartella>/lab), con i tuoi permessi."
   ask DOJO_ROOMS_DIR "$(env_get "$esempio" DOJO_ROOMS_DIR)"
   set_value "$f.tmp" DOJO_ROOMS_DIR "$REPLY"
-  # Si chiede solo degli agenti di DOJO_AGENTS in dojo.env.example: il
-  # reviewer, accantonato, si riaccende a mano (FLOW-001).
+  # Si chiede solo degli agenti di DOJO_AGENTS in dojo.env.example.
   for p in $(env_get "$esempio" DOJO_AGENTS); do
     P=${p^^}
     P=${P//-/_}

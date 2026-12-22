@@ -5,6 +5,11 @@ di ron1n. Ogni agente ha un ruolo, strumenti e credenziali minimi; si parla
 con loro dalla WebUI; lavorano su richiesta, a orario (cron) o
 quando un altro agente gli passa una card.
 
+Dal 2026-12-22 il dojo è di casa: gli agenti di sviluppo (strategist,
+designer, builder, reviewer, keeper) non ci sono più e il codice lo scrive
+Claude Code. Flussi, progetti, fork e skill del tracker restano nella repo ma
+nessun agente li usa; quello che segue su di loro vale se tornano.
+
 Questa è la versione stabile (riscrittura dell'ottobre 2026): un solo
 ambiente, il mini PC Linux; immagine costruita dalla CI; meno codice nostro
 sopra Hermes. Il PC Windows con WSL2 serve solo per le prove.
@@ -25,9 +30,8 @@ sopra Hermes. Il PC Windows con WSL2 serve solo per le prove.
   solo verso i domini permessi; ogni agente ha i suoi token minimi; il merge
   è sempre tuo.
 - **Poco codice nostro**: quello che Hermes fa di serie (Kanban, notifiche,
-  scelta del modello, approvazioni) non si riscrive in plugin o patch. Il
-  plugin di `rooms/lab/plugins/` aggiunge solo quello che manca: il limite
-  dello Strategist.
+  scelta del modello, approvazioni) non si riscrive in plugin o patch. I
+  plugin di `rooms/lab/plugins/` aggiungono solo quello che manca.
 
 ## Cosa isola davvero
 
@@ -67,17 +71,16 @@ condividono nulla.
 Il dojo ha una room per area. Ogni agente è un personaggio di un anime, con il
 nome del ruolo in inglese.
 
-| Stanza                | Agenti (ruolo · personaggio)                                                                                                                                                              | Può                                                    | Non può                               |
-| --------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------ | ------------------------------------- |
-| `lab`, il laboratorio | Concierge · Nico Robin (One Piece), Strategist · Shikamaru (Naruto), Designer · Bulma (Dragon Ball), Builder · Edward Elric (Fullmetal Alchemist), Reviewer · L (Death Note, accantonato) | shell nel container, git, `gh`, Jira; PR sui repo app  | merge, admin dei repo, server, docker |
-| `home` (dopo)         | Companion · Chopper (One Piece)                                                                                                                                                           | promemoria, note, brief del mattino; MCP di ron1nOS    | shell, GitHub, file                   |
-| `work` (dopo)         | Captain · Levi (L'attacco dei giganti)                                                                                                                                                    | come la room `home`, con memoria e credenziali proprie | vedere le altre rooms                 |
+| Stanza                | Agenti (ruolo · personaggio)                                                   | Può                                                    | Non può                             |
+| --------------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------ | ----------------------------------- |
+| `lab`, il laboratorio | Concierge · Nico Robin (One Piece), Wellness · Chopper (One Piece), Image Chef | dati di benessere di ron1nOS, foto delle ricette, chat | shell, GitHub, file, server, docker |
+| `work` (dopo)         | Captain · Levi (L'attacco dei giganti)                                         | come la room `home`, con memoria e credenziali proprie | vedere le altre rooms               |
 
 ### Lab sul mini PC
 
 | Servizio      | Cosa fa                                                                          | Reti               |
 | ------------- | -------------------------------------------------------------------------------- | ------------------ |
-| `hermes`      | gateway con i cinque profile, Kanban, API per la WebUI                           | internal           |
+| `hermes`      | gateway con i profile, Kanban, API per la WebUI                                  | internal           |
 | `webui`       | hermes-webui, chat via API del gateway; il suo terminale resta confinato qui     | internal           |
 | `webui-proxy` | inoltro TCP verso Caddy di ron1n (`dojo.ron1n.space`) e verso `127.0.0.1:8787`   | internal, proxy    |
 | `dashboard`   | inoltro TCP della dashboard di Hermes su `127.0.0.1:9119` e `hermes.ron1n.space` | internal, proxy    |
@@ -104,16 +107,11 @@ tutti i profiles (multiplexing) e il dispatcher Kanban.
 
 ### Agenti della lab
 
-| Agente                   | Ruolo                                                                                                                        | Toolset                                                               | Token GitHub                                  |
-| ------------------------ | ---------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------- | --------------------------------------------- |
-| `concierge` (Nico Robin) | primo contatto, chiarisce con `grilling`, card a Shikamaru; non tocca il tracker                                             | kanban, clarify, skills, todo, memory                                 | nessuno                                       |
-| `strategist` (Shikamaru) | specifica, PR `spec`, issue nel tracker (anche quella iniziale), card a Bulma o Edward; non implementa                       | file, terminal, kanban, clarify, skills, todo, memory                 | contents, pull requests, issues: scrittura    |
-| `designer` (Bulma)       | flows, mockup e note UI/UX in `docs/design/` e nella issue; niente codice                                                    | file, terminal, vision, kanban, clarify, skills, todo, memory         | contents, pull requests, issues: scrittura    |
-| `builder` (Edward)       | implementazione con test, `npm run check`, PR con il riferimento alla issue                                                  | file, terminal, code_execution, kanban, clarify, skills, todo, memory | contents, pull requests: scrittura            |
-| `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                       | image_gen, file                                                       | nessuno                                       |
-| `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione; anche su Telegram  | wellness, clarify, skills, memory                                     | nessuno                                       |
-| `keeper` (Kakashi)       | tiene allineati i fork all'upstream: a ogni release nuova unisce il tag, adatta, traduce e apre la PR di sync; non fa merge  | file, terminal, skills, todo, memory                                  | contents, pull requests, workflows: scrittura |
-| `reviewer` (L)           | accantonato, non in `DOJO_AGENTS` di default; review contro specifica e regole, commento sulla PR, card indietro o PR pronta | terminal, kanban, clarify, skills, todo, memory                       | contents: lettura; pull requests: scrittura   |
+| Agente                   | Ruolo                                                                                                                       | Toolset                           | Token GitHub |
+| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------ |
+| `concierge` (Nico Robin) | tuttofare di casa: risponde, consiglia, ricorda, manda da Chopper, ron1nOS o Claude Code                                    | clarify, todo, memory             | nessuno      |
+| `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                      | image_gen, file                   | nessuno      |
+| `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione; anche su Telegram | wellness, clarify, skills, memory | nessuno      |
 
 ## Modelli
 

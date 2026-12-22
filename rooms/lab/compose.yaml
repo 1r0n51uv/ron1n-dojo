@@ -1,4 +1,4 @@
-# room lab: i cinque agenti di sviluppo in un solo container Hermes, un
+# room lab: gli agenti di casa in un solo container Hermes, un
 # profile per agente. Il container è il confine di sicurezza: niente
 # docker.sock, egress solo verso i domini di egress/allowlist.conf, nessuna
 # porta pubblicata tranne dashboard e WebUI su 127.0.0.1. L'immagine arriva

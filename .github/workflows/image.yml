@@ -67,11 +67,11 @@ jobs:
           docker run -d --name lab -e HERMES_UID="$(id -u)" -e HERMES_GID="$(id -g)" \
             -v "$RUNNER_TEMP/work:/opt/data/work" dojo-lab:test gateway run
           seeded 1
-          for p in concierge strategist designer builder reviewer keeper chopper; do
+          for p in concierge image-chef chopper; do
             docker exec lab test -f "/opt/data/profiles/$p/config.yaml"
             docker exec lab test -f "/opt/data/profiles/$p/SOUL.md"
           done
-          docker exec lab grep -q claude-subscription-directsdk /opt/data/profiles/builder/config.yaml
+          docker exec lab grep -q claude-subscription-directsdk /opt/data/profiles/concierge/config.yaml
           docker exec lab test -d /opt/data/claude
           docker exec lab claude --version
           docker exec lab gh --version
@@ -79,31 +79,23 @@ jobs:
           docker exec -e PYTHONPATH=/opt/mcp-atlassian lab /opt/hermes/.venv/bin/python -c "from mcp_atlassian import main"
           docker exec lab test -f /opt/dojo/projects/ron1n.yaml
           docker exec lab test -f /opt/dojo/skills/tracker-jira/SKILL.md
-          # Keeper (ROOM-017): fork, skill, script del cron e un solo job `fork-sync`.
+          # Fork e flussi restano nell'immagine, senza agenti (ROOM-019).
           docker exec lab test -f /opt/dojo/forks/consolemode.yaml
           docker exec lab test -f /opt/dojo/flows/fork-sync/SKILL.md
-          docker exec lab test -x /opt/data/profiles/keeper/scripts/upstream-monitor.py
-          keeper_jobs='import json; print(sum(j.get("name") == "fork-sync" for j in json.load(open("/opt/data/profiles/keeper/cron/jobs.json"))["jobs"]))'
-          [ "$(docker exec lab python3 -c "$keeper_jobs")" = 1 ]
-          # Senza fork da guardare il monitor non stampa niente: l'agente non parte.
-          docker exec lab sh -c 'mkdir -p /tmp/nofork && DOJO_FORKS_DIR=/tmp/nofork /opt/hermes/.venv/bin/python /opt/data/profiles/keeper/scripts/upstream-monitor.py | wc -c' | grep -qx 0
-          # Plugin della lab: Strategist che non implementa (FLOW-006) e
-          # card che ogni agente può togliere (FLOW-012).
+          # Plugin della lab: card che si possono togliere (FLOW-012).
           py=/opt/hermes/.venv/bin/python
-          docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/concierge lab $py - kanban-archive < rooms/lab/tests/plugins.py
-          docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/strategist lab $py - spec-only < rooms/lab/tests/plugins.py
+          docker exec -i -u hermes -e HERMES_HOME=/opt/data lab $py - kanban-archive < rooms/lab/tests/plugins.py
           # Backend delle foto di image-chef (ROOM-016), con l'API finta.
           docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/image-chef lab $py - cloudflare < rooms/lab/tests/plugins.py
           # Dati di benessere per chopper (ROOM-018).
           docker exec -i -u hermes -e HERMES_HOME=/opt/data/profiles/chopper lab $py - wellness < rooms/lab/tests/plugins.py
           # Il modello scelto da Hermes resta dopo un riavvio (MODELS-007).
           # Hermes può riscrivere il config togliendo le virgolette.
-          conf=/opt/data/profiles/builder/config.yaml
+          conf=/opt/data/profiles/concierge/config.yaml
           docker exec -u hermes lab sed -i -E 's/^(  default: )"?sonnet"?$/\1opus/' "$conf"
           docker exec lab grep -En '^  default: "?opus"?$' "$conf"
           docker restart lab
           seeded 2
-          [ "$(docker exec lab python3 -c "$keeper_jobs")" = 1 ]
           docker exec lab grep -n -A3 '^model:' "$conf"
           docker exec lab grep -Eq '^  default: "?opus"?$' "$conf"
           # I file nella cartella di lavoro sono dell'utente dell'host (ROOM-011).
