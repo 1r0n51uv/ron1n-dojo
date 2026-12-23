@@ -227,6 +227,25 @@ services:
     security_opt:
       - no-new-privileges:true
 
+  # Ingresso di Voicebox per Caddy: `dojo-voicebox:17493` sulla rete proxy di
+  # ron1n, pubblicato su voicebox.ron1n.space dietro Cloudflare Access, che è
+  # il suo unico login. Così voicebox non entra nella rete degli altri servizi.
+  voicebox-proxy:
+    image: alpine/socat:1.8.1.1
+    restart: unless-stopped
+    command: ["TCP-LISTEN:17493,fork,reuseaddr", "TCP:voicebox:17493"]
+    networks:
+      internal: {}
+      proxy:
+        aliases: [dojo-voicebox]
+    mem_limit: 64m
+    security_opt:
+      - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
+    depends_on:
+      - voicebox
+
   egress:
     image: ubuntu/squid:6.6-24.04_edge
     restart: unless-stopped

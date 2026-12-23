@@ -338,7 +338,7 @@ status() {
     echo "NO   la room è spenta: scripts/dojo.sh up"
     return 1
   fi
-  for p in webui webui-proxy dashboard egress voicebox; do
+  for p in webui webui-proxy dashboard egress voicebox voicebox-proxy; do
     verify "servizio $p" "servizio $p fermo: docker compose logs $p in rooms/$room" running "$p"
   done
   verify "login Claude" "login Claude mancante: scripts/dojo.sh claude" claude_logged_in
