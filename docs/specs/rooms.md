@@ -446,3 +446,7 @@ Accettazione:
 - [ ] Le voci sono predefinite, inventate con Voice Design o di chi ha dato il
       consenso. Non si clonano doppiatori o altre persone senza consenso.
 - [ ] Se la RAM finisce si chiude Voicebox, non gli altri servizi.
+- [ ] Prima di ogni audio Voicebox controlla la RAM libera. Se non basta non
+      genera, e `concierge` scrive di aspettare qualche minuto.
+- [ ] Dopo 5 minuti senza audio i modelli escono dalla RAM
+      (`VOICEBOX_IDLE_MINUTES`); il primo audio dopo una pausa li ricarica.

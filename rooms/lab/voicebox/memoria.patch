@@ -1,0 +1,188 @@
+diff --git a/backend/app.py b/backend/app.py
+index 79b8e4e..8df7c64 100644
+--- a/backend/app.py
++++ b/backend/app.py
+@@ -314,6 +314,10 @@ async def _run_startup(application: FastAPI) -> None:
+     create_background_task(check_and_update_cuda_binary())
+     create_background_task(check_and_update_rocm_binary())
+ 
++    from .services.memory_guard import idle_unloader
++
++    create_background_task(idle_unloader())
++
+     try:
+         progress_manager = get_progress_manager()
+         progress_manager._set_main_loop(asyncio.get_running_loop())
+diff --git a/backend/backends/__init__.py b/backend/backends/__init__.py
+index 85c0b78..bea4f52 100644
+--- a/backend/backends/__init__.py
++++ b/backend/backends/__init__.py
+@@ -749,6 +749,10 @@ async def track_model_download(config: ModelConfig, load, *, force: bool = False
+ async def load_engine_model(engine: str, model_size: str = "default") -> None:
+     """Load a model for the given engine, handling engines with multiple model sizes."""
+     backend = get_tts_backend_for_engine(engine)
++    # dojo: senza RAM libera meglio un errore chiaro che il processo ucciso.
++    from ..services.memory_guard import ensure_memory
++
++    await ensure_memory(backend, engine, model_size)
+     if engine in ("qwen", "qwen_custom_voice"):
+         load = partial(backend.load_model_async, model_size)
+     elif engine == "tada":
+@@ -881,6 +885,7 @@ _ACTIVITY_METHODS = (
+ _activity_lock = threading.Lock()
+ _sweep_lock = threading.Lock()
+ _active_calls = 0
++_last_activity = time.monotonic()  # dojo: per scaricare i modelli inattivi
+ _sweeping = False
+ # Calls whose caller was cancelled but whose work is still running.
+ _detached_calls: set = set()
+@@ -896,10 +901,24 @@ def _track_activity(backend):
+     return backend
+ 
+ 
++def active_calls() -> int:
++    return _active_calls
++
++
++def last_activity() -> float:
++    return _last_activity
++
++
++def any_model_loaded() -> bool:
++    backends = [*_tts_backends.values(), _tts_backend, _stt_backend, *_llm_backends.values()]
++    return any(b is not None and b.is_loaded() for b in backends)
++
++
+ def _release_call(task: "asyncio.Future") -> None:
+-    global _active_calls
++    global _active_calls, _last_activity
+     with _activity_lock:
+         _active_calls -= 1
++        _last_activity = time.monotonic()
+     if not task.cancelled():
+         task.exception()  # retrieved, so a detached failure isn't logged as unhandled
+ 
+diff --git a/backend/services/memory_guard.py b/backend/services/memory_guard.py
+new file mode 100644
+index 0000000..617a890
+--- /dev/null
++++ b/backend/services/memory_guard.py
+@@ -0,0 +1,118 @@
++"""dojo: la RAM del mini PC è poca e condivisa (ROOM-020).
++
++- Prima di un audio controlla che ci sia memoria: altrimenti l'errore dice di
++  aspettare, invece di far chiudere Voicebox dal kernel a metà lavoro.
++- Dopo qualche minuto senza audio scarica i modelli e restituisce la RAM.
++
++``VOICEBOX_IDLE_MINUTES``: minuti di attesa prima di scaricare (0 = mai).
++"""
++
++import asyncio
++import ctypes
++import gc
++import logging
++import os
++import time
++
++from fastapi import HTTPException
++
++logger = logging.getLogger(__name__)
++
++IDLE_MINUTES = float(os.environ.get("VOICEBOX_IDLE_MINUTES", "5"))
++CHECK_SECONDS = 30
++
++# MB liberi che servono per caricare il modello e generare. Qwen 0.6B misurato
++# (4,5 GB a 32 bit); gli altri stimati dalle dimensioni del modello.
++LOAD_MB = {"kokoro": 1500, "luxtts": 2000}
++LOAD_MB_DEFAULT = 5000
++# MB liberi che servono se il modello è già caricato.
++LOADED_MB = 700
++
++
++class LowMemoryError(HTTPException):
++    """Non c'è abbastanza RAM libera per generare un audio adesso."""
++
++    def __init__(self, message: str):
++        super().__init__(status_code=503, detail=message)
++
++    def __str__(self) -> str:
++        return self.detail
++
++
++def available_mb() -> int | None:
++    """MB disponibili sul mini PC; None dove /proc/meminfo non c'è."""
++    try:
++        with open("/proc/meminfo") as f:
++            for line in f:
++                if line.startswith("MemAvailable:"):
++                    return int(line.split()[1]) // 1024
++    except OSError:
++        pass
++    return None
++
++
++def release_to_os() -> None:
++    """glibc tiene la memoria liberata: senza malloc_trim ne tornano solo 1,2 GB su 4,5."""
++    gc.collect()
++    try:
++        ctypes.CDLL("libc.so.6").malloc_trim(0)
++    except (OSError, AttributeError):
++        pass
++
++
++def _unload() -> list[str]:
++    from ..backends import unload_all_loaded_models
++
++    unloaded = unload_all_loaded_models()
++    release_to_os()
++    return unloaded
++
++
++def _is_ready(backend, engine: str, model_size: str) -> bool:
++    if not backend.is_loaded():
++        return False
++    if engine not in ("qwen", "qwen_custom_voice", "tada"):
++        return True
++    current = getattr(backend, "_current_model_size", None) or getattr(backend, "model_size", None)
++    return current is None or current == model_size
++
++
++async def ensure_memory(backend, engine: str, model_size: str) -> None:
++    """Solleva LowMemoryError se la RAM libera non basta per questo audio."""
++    from .. import backends
++
++    ready = _is_ready(backend, engine, model_size)
++    need = LOADED_MB if ready else LOAD_MB.get(engine, LOAD_MB_DEFAULT)
++    free = available_mb()
++    if free is None or free >= need:
++        return
++    # Un altro modello fermo in memoria: si libera quello, poi si ricontrolla.
++    if not ready and backends.active_calls() == 0:
++        await asyncio.to_thread(_unload)
++        free = available_mb()
++        if free is None or free >= need:
++            return
++    logger.warning("Audio rifiutato: %d MB liberi, ne servono %d (%s)", free, need, engine)
++    raise LowMemoryError(
++        f"Memoria insufficiente per generare un audio adesso: {free} MB liberi, ne servono {need}. "
++        "Aspetta qualche minuto e riprova."
++    )
++
++
++async def idle_unloader() -> None:
++    """Scarica i modelli dopo IDLE_MINUTES senza lavoro."""
++    from .. import backends
++
++    if IDLE_MINUTES <= 0:
++        return
++    while True:
++        await asyncio.sleep(CHECK_SECONDS)
++        try:
++            idle = time.monotonic() - backends.last_activity()
++            if backends.active_calls() or idle < IDLE_MINUTES * 60 or not backends.any_model_loaded():
++                continue
++            unloaded = await asyncio.to_thread(_unload)
++            if unloaded:
++                logger.info("Modelli scaricati dopo %.0f minuti di inattività: %s", idle / 60, ", ".join(unloaded))
++        except Exception:
++            logger.exception("Scarico dei modelli inattivi non riuscito")

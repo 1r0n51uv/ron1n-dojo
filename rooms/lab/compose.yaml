@@ -208,6 +208,8 @@ services:
     environment:
       LOG_LEVEL: info
       NUMBA_CACHE_DIR: /tmp/numba_cache
+      # Minuti senza audio dopo i quali i modelli escono dalla RAM (0 = mai).
+      VOICEBOX_IDLE_MINUTES: "5"
       VOICEBOX_ALLOWED_HOSTS: voicebox${VOICEBOX_HOSTS:+,}${VOICEBOX_HOSTS:-}
     ports:
       - "${VOICEBOX_BIND:-127.0.0.1}:${VOICEBOX_PORT:-17600}:17493"
