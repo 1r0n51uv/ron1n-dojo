@@ -1,23 +1,44 @@
+<div align="center">
+
 # ron1n-dojo
 
-Il dojo è il sistema di agenti di ron1n: agenti
-[Hermes](https://github.com/NousResearch/hermes-agent) in Docker sul mini PC,
-ognuno con un ruolo e permessi stretti, con cui si parla dalla WebUI.
-Lavorano su richiesta o a orario e seguono flows fissi che
-ricalcano quello di ron1n: specifica → issue → PR con CI → merge → GHCR →
-Watchtower. Il merge resta sempre umano.
+**Gli agenti di casa di ron1n: ognuno con un ruolo, i suoi strumenti e permessi stretti.**
 
-Architettura e scelte in [`docs/architecture.md`](docs/architecture.md),
-requisiti in [`docs/specs/`](docs/specs/README.md).
+[![CI](https://img.shields.io/github/actions/workflow/status/1r0n51uv/ron1n-dojo/ci.yml?branch=main&label=CI&style=for-the-badge)](https://github.com/1r0n51uv/ron1n-dojo/actions/workflows/ci.yml)
+[![immagine Docker](https://img.shields.io/github/actions/workflow/status/1r0n51uv/ron1n-dojo/image.yml?branch=main&label=immagine%20Docker&style=for-the-badge)](https://github.com/1r0n51uv/ron1n-dojo/actions/workflows/image.yml)
 
-## Struttura
+[![Ultimo commit](https://img.shields.io/github/last-commit/1r0n51uv/ron1n-dojo?label=ultimo%20commit&style=flat-square)](https://github.com/1r0n51uv/ron1n-dojo/commits/main)
+[![Commit al mese](https://img.shields.io/github/commit-activity/m/1r0n51uv/ron1n-dojo?label=commit%20al%20mese&style=flat-square)](https://github.com/1r0n51uv/ron1n-dojo/commits/main)
+[![Hermes](https://img.shields.io/badge/Hermes-v0.22.5-FFD700?style=flat-square)](https://github.com/NousResearch/hermes-agent)
+[![Modello](https://img.shields.io/badge/Modello-Claude-D97757?style=flat-square&logo=anthropic&logoColor=white)](docs/specs/models.md)
+[![Docker](https://img.shields.io/badge/Docker-ghcr.io-2496ED?style=flat-square&logo=docker&logoColor=white)](#installazione)
+[![Agenti](https://img.shields.io/badge/Agenti-3-555?style=flat-square)](#-gli-agenti)
+[![Lingua](https://img.shields.io/badge/Lingua-italiano-009246?style=flat-square)](#-gli-agenti)
 
-| Cartella                      | Cosa contiene                                                                |
-| ----------------------------- | ---------------------------------------------------------------------------- |
-| [`rooms/lab/`](rooms/lab/)    | la room: `concierge`, `image-chef`, `chopper`                                |
-| [`flows/`](flows/README.md)   | skill Hermes dei flows, dentro l'immagine                                    |
-| [`skills/`](skills/README.md) | skill Hermes di supporto (`grilling`, `grilling-with-docs`, `handoff-brief`) |
-| [`scripts/`](scripts/)        | `install.sh`, `dojo.sh` (up, down, status, claude), checks                   |
+[Agenti](#-gli-agenti) · [Installazione](#installazione) · [Architettura](docs/architecture.md) · [Novità](CHANGELOG.md)
+
+![La WebUI con la scelta dell’agente](docs/screenshots/webui.jpg)
+
+</div>
+
+---
+
+Il dojo fa girare agenti [Hermes](https://github.com/NousResearch/hermes-agent) in Docker sul mini PC di casa. Ci si parla dalla WebUI, da casa o da fuori dietro Cloudflare Access, e lavorano su richiesta o a orario.
+
+## 🥋 Gli agenti
+
+| Agente                     | Cosa fa                                                                                                                                                                  | Strumenti                       |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------- |
+| **Concierge** · Nico Robin | La tuttofare: risponde, consiglia, ricorda e indirizza da chi sa fare meglio                                                                                             | domande, liste, memoria         |
+| **Chopper**                | Il benessere: legge nutrizione e allenamento da [ron1nOS](https://github.com/1r0n51uv/ron1nOS), fa il punto e cambia la dieta con la tua approvazione. Anche su Telegram | dati di ron1nOS, skill, memoria |
+| **Image Chef**             | La foto di ogni ricetta di ron1nOS, generata con Cloudflare Workers AI                                                                                                   | immagini                        |
+
+## 🔒 Come stanno al sicuro
+
+- **Il container è il confine**: niente `docker.sock` e nessuna porta verso internet.
+- **Uscita filtrata**: un proxy lascia passare solo i domini dell'[allowlist](rooms/lab/egress/allowlist.conf).
+- **Strumenti minimi**: ogni agente ha solo i suoi, e nessuno di quelli di oggi ha una shell o un token GitHub.
+- **Approvazioni**: le modifiche alla dieta partono solo dopo il tuo sì.
 
 ## Installazione
 
@@ -104,8 +125,30 @@ WebUI ha la sua password e un terminale: aprila solo su una rete tua.
 Per chiudere: togli `WEBUI_BIND` e rilancia `up`, poi
 `Remove-NetFirewallRule -DisplayName "dojo LAN"` (`cleanup.sh` te lo ricorda).
 
+## Struttura
+
+| Cartella                      | Cosa contiene                                                       |
+| ----------------------------- | ------------------------------------------------------------------- |
+| [`rooms/lab/`](rooms/lab/)    | la room: `concierge`, `image-chef`, `chopper`                       |
+| [`flows/`](flows/README.md)   | skill Hermes dei flows, dentro l'immagine                           |
+| [`skills/`](skills/README.md) | skill Hermes di supporto (`wellness`, `grilling`, `handoff-brief`…) |
+| [`scripts/`](scripts/)        | `install.sh`, `dojo.sh` (up, down, status, claude), checks          |
+
 ## Sviluppo
 
 `npm run check` prima di consegnare: Prettier, markdownlint, shellcheck e
 validazione delle rooms. La CI fa lo stesso più actionlint, e costruisce e
 prova l'immagine della lab.
+
+## 📚 Documenti
+
+| Documento                                             | Cosa contiene                                              |
+| ----------------------------------------------------- | ---------------------------------------------------------- |
+| [Architettura](docs/architecture.md)                  | Com'è fatto il dojo e perché                               |
+| [Specifiche](docs/specs/README.md)                    | Stanze, flussi, modelli e tracker, requisito per requisito |
+| [Flussi](flows/README.md) e [skill](skills/README.md) | Le procedure degli agenti                                  |
+| [Novità](CHANGELOG.md)                                | Cosa è cambiato, giorno per giorno                         |
+
+## 🙌 Crediti
+
+Il dojo si basa su [Hermes Agent](https://github.com/NousResearch/hermes-agent) di Nous Research e su hermes-webui. I nomi degli agenti sono un omaggio a One Piece di Eiichirō Oda. Il progetto non è affiliato a nessuno di loro.
