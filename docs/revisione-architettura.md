@@ -36,12 +36,12 @@ Per capire un solo agente (per esempio **builder**) servono 7-9 file. Eccoli:
 
 **Dipendenze:** in-process (funzione pura su dict YAML).
 
-**File**
+### File
 
 - `rooms/lab/profiles/{strategist 78, builder 75, designer 75, reviewer 76, concierge 54, default 46}/config.yaml`
 - `rooms/lab/seed/dojo-seed` (93): `unisci()`, `semina()`, `CHIAVI_TENUTE`
 
-**Prima → Dopo**
+### Prima → Dopo
 
 ```mermaid
 flowchart LR
@@ -74,7 +74,7 @@ Il resto è copiato. Gli invarianti di ROOM-003 sono tenuti in piedi solo dal co
 - espande una sola lista `toolsets` su `cli` e su `api_server`;
 - fa un merge fine delle chiavi tenute: tiene la scelta dell'utente e riapplica i default dell'immagine.
 
-**Benefici**
+### Benefici
 
 - Locality: gli invarianti di sicurezza sono scritti una volta.
 - Leverage: un'interfaccia, sei profile.
@@ -86,7 +86,7 @@ Il resto è copiato. Gli invarianti di ROOM-003 sono tenuti in piedi solo dal co
 
 **Dipendenze:** in-process.
 
-**File**
+### File
 
 - `scripts/dojo.sh` (345):
   - `tutti` (38-48)
@@ -97,7 +97,7 @@ Il resto è copiato. Gli invarianti di ROOM-003 sono tenuti in piedi solo dal co
 - `.github/workflows/image.yml` (59, 68-87)
 - `default/config.yaml`: `review_dispatch`
 
-**Prima → Dopo**
+### Prima → Dopo
 
 ```mermaid
 flowchart LR
@@ -134,7 +134,7 @@ Deletion test su `chiavi_agente`: se lo togli, la stessa conoscenza ricompare in
 
 **Soluzione.** Un manifest per room, oppure regole derivate dal config composto: `terminal` implica `GH_TOKEN`, `mcp-atlassian` implica `JIRA_API_TOKEN`. Tutti i consumatori leggono quello.
 
-**Benefici**
+### Benefici
 
 - Locality: un agente nuovo si aggiunge in un posto solo.
 - La riga 316 smette di mentire per caso.
@@ -146,7 +146,7 @@ Deletion test su `chiavi_agente`: se lo togli, la stessa conoscenza ricompare in
 
 **Dipendenze:** ports & adapters. Docker è l'adapter di produzione, una cartella temporanea quello di test.
 
-**File**
+### File
 
 - `scripts/dojo.sh`:
   - `env_profile` (131-151) e `di_dojo` (119): logica pura;
@@ -156,7 +156,7 @@ Deletion test su `chiavi_agente`: se lo togli, la stessa conoscenza ricompare in
   - `restore_config` (106);
   - la porta 8787 alla riga 192.
 
-**Prima → Dopo**
+### Prima → Dopo
 
 ```mermaid
 sequenceDiagram
@@ -188,12 +188,12 @@ Due fragilità in più:
 
 Inoltre `install.sh` duplica il concetto di "comando compose della room" e ignora `DOJO_ROOM`.
 
-**Soluzione**
+### Soluzione
 
 - Un modulo puro di proiezione con l'interfaccia `render`.
 - Un solo adapter "runtime della room", esposto per esempio come `dojo.sh exec` / `dojo.sh chatgpt` e usato anche da `install.sh`.
 
-**Benefici**
+### Benefici
 
 - Test tabellari su ROOM-004 in CI, senza demone Docker.
 - `install.sh` smette di conoscere la room `lab`.
@@ -204,12 +204,12 @@ Inoltre `install.sh` duplica il concetto di "comando compose della room" e ignor
 
 **Dipendenze:** in-process.
 
-**File**
+### File
 
 - `scripts/validate.sh` (93), che contiene un parser YAML artigianale alle righe 37-77
 - `rooms/lab/Dockerfile` (105-108, ripete il controllo di esistenza)
 
-**Prima → Dopo**
+### Prima → Dopo
 
 | Prima: cosa controlla              | Dopo: invarianti con ID di spec                        |
 | ---------------------------------- | ------------------------------------------------------ |
@@ -223,7 +223,7 @@ Inoltre `install.sh` duplica il concetto di "comando compose della room" e ignor
 
 **Soluzione.** Un validatore Python con una funzione per invariante e l'ID di spec nel messaggio. Valida il config _composto_ (#1).
 
-**Benefici**
+### Benefici
 
 - Ogni requisito diventa un'asserzione.
 - Il Dockerfile perde il controllo duplicato.
@@ -234,7 +234,7 @@ Inoltre `install.sh` duplica il concetto di "comando compose della room" e ignor
 
 **Dipendenze:** ports & adapters, con l'API plugin di Hermes come port.
 
-**File**
+### File
 
 - `rooms/lab/patches/stable_birth.py` (102)
 - `plugins/dojo-kanban-archive/__init__.py` (80)
@@ -247,7 +247,7 @@ Inoltre `install.sh` duplica il concetto di "comando compose della room" e ignor
 
 Deletion test: candidata alla rimozione, oppure a diventare uno switch solo-WSL o una correzione upstream.
 
-**Plugin**
+### Plugin
 
 - `register_hook` e `register_tool` sono seam veri.
 - `kanban-archive` però importa interni privati, tra cui `tools.kanban_tools._check_kanban_orchestrator_mode`, dentro un `try/except ImportError` silenzioso. Se Hermes rinomina la funzione, il tool diventa visibile ai worker, contro quanto dice la docstring. Va reso fail-fast.
@@ -259,7 +259,7 @@ Deletion test: candidata alla rimozione, oppure a diventare uno switch solo-WSL 
 
 **Dipendenze:** local-substitutable (il container di test della CI).
 
-**File**
+### File
 
 - `scripts/dojo.sh`:
   - `tutti` e `wait_seed` leggono `profiles/` dal **checkout**;
@@ -274,7 +274,7 @@ Deletion test: candidata alla rimozione, oppure a diventare uno switch solo-WSL 
 
 **Soluzione.** L'immagine espone il proprio registro (`/opt/dojo/agents.yaml`, vedi #2) e `dojo.sh` lo legge dal container.
 
-**Benefici**
+### Benefici
 
 - Locality: la verità sta nell'immagine.
 - Lo smoke della CI verifica l'accordo tra `dojo.sh` e l'immagine.
