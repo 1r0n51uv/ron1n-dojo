@@ -1,6 +1,7 @@
 # Immagine di Voicebox per la voce dei bot (ROOM-020): il sorgente ufficiale a
-# commit fissato più rooms/lab/voicebox/cpu.patch (PyTorch per CPU e Voice
-# Design a 16 bit). Al push su main la pubblica su ghcr.io.
+# commit fissato più le patch in rooms/lab/voicebox/: cpu.patch (PyTorch per CPU
+# e Voice Design a 16 bit) e memoria.patch (controllo della RAM prima di un
+# audio, modelli scaricati quando non servono). Al push su main la pubblica su ghcr.io.
 name: voicebox
 
 on:
@@ -28,7 +29,7 @@ jobs:
           git init -q src
           git -C src fetch -q --depth 1 https://github.com/jamiepine/voicebox "$VOICEBOX_COMMIT"
           git -C src checkout -q FETCH_HEAD
-          git -C src apply "$PWD/rooms/lab/voicebox/cpu.patch"
+          git -C src apply "$PWD/rooms/lab/voicebox/cpu.patch" "$PWD/rooms/lab/voicebox/memoria.patch"
       - uses: docker/setup-buildx-action@v3
       - if: github.event_name == 'push'
         uses: docker/login-action@v3

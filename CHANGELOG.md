@@ -6,6 +6,7 @@ merge.
 
 ## 2026-12-23
 
+- Voicebox controlla la RAM libera prima di un audio: se non basta non genera e `concierge` scrive di aspettare. Dopo 5 minuti senza audio scarica i modelli e libera circa 4 GB (ROOM-020)
 - Voicebox si apre anche da `voicebox.ron1n.space`, dietro Cloudflare Access, con `voicebox-proxy` verso Caddy (ROOM-020)
 - Revisione dell'architettura del 10 novembre in `docs/revisione-architettura.md`
 - `chopper` risponde anche con le immagini quando servono: grafici di peso, calorie, macro, esercizi e gruppi muscolari (`wellness_grafico`), foto già in ron1nOS di ricette ed esercizi (`wellness_foto`) e piatti generati con Cloudflare, con `CHOPPER_CLOUDFLARE_*` in `dojo.env`; egress verso `images.yazio-cdn.com`; se una ricetta ha già la foto la manda sempre (ROOM-018) ([#50](https://github.com/1r0n51uv/ron1n-dojo/pull/50))
