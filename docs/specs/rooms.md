@@ -317,7 +317,7 @@ Accettazione:
 - [ ] Claude scrive il prompt e il plugin `image_gen/dojo-cloudflare` genera la
       foto con FLUX.2 Klein 4B su Cloudflare Workers AI, nella quota gratuita:
       nessun abbonamento oltre a Claude. Account ID e token stanno in
-      `dojo.env` e arrivano solo a `image-chef`.
+      `dojo.env` e arrivano solo a `image-chef` e `chopper` (ROOM-018).
 - [ ] Le immagini generate finiscono in `foto-ricette/` della cartella di
       lavoro (compose la monta su `cache/generated/images` del profile) e
       l'agente risponde `FATTO` con il percorso del file; ron1nOS lo legge da lì.
@@ -385,8 +385,8 @@ punto, consiglia e cambia la dieta. Ci si parla dalla WebUI e da Telegram.
 
 Accettazione:
 
-- [ ] Il profile ha i toolset `wellness`, `clarify`, `skills` e `memory`,
-      uguali per `cli`, `api_server` e `telegram`: niente shell, file o GitHub.
+- [ ] Il profile ha i toolset `wellness`, `image_gen`, `clarify`, `skills` e
+      `memory`, uguali per `cli`, `api_server` e `telegram`: niente shell, file o GitHub.
 - [ ] `ron1nos-proxy` lascia passare solo `/nutrition` e la lettura di
       `/workout`; il resto di ron1nOS è 403 per tutta la room. Il plugin
       `dojo-wellness` usa solo le rotte dei suoi elenchi.
@@ -395,6 +395,13 @@ Accettazione:
 - [ ] Ogni modifica aspetta la tua approvazione, che mostra i dati inviati.
       Negata, scaduta o senza nessuno che risponda, non parte; "sempre" non
       vale per la modifica dopo.
+- [ ] Se lo ritiene utile risponde anche con immagini, su Telegram e nella
+      WebUI: grafici disegnati dal plugin sui dati di ron1nOS, le foto che
+      ron1nOS ha già di ricette ed esercizi, o un piatto generato con
+      `dojo-cloudflare` (ROOM-016), nella quota gratuita. Senza credenziali di
+      Cloudflare o a quota finita risponde lo stesso, a parole.
+- [ ] Una ricetta di ron1nOS arriva con la sua foto, se ce l'ha; se manca la
+      genera solo quando la chiedi.
 - [ ] Il bot risponde solo a chi hai approvato con il codice di abbinamento o
       a `CHOPPER_TELEGRAM_ALLOWED_USERS`; agli altri dà solo un codice.
 - [ ] Niente diagnosi né deficit estremi; i segnali d'allarme rimandano a un

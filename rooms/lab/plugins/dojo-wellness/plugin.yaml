@@ -1,9 +1,12 @@
 name: dojo-wellness
-version: "1.0"
+version: "1.1"
 description: >-
   Tool di chopper su ron1nOS: legge nutrizione e allenamento, cambia la dieta
-  solo con la tua approvazione, fa i calcoli (fabbisogno, 1RM).
+  solo con la tua approvazione, fa i calcoli (fabbisogno, 1RM), disegna
+  grafici e prende le foto di ricette ed esercizi.
 provides_tools:
   - wellness_leggi
   - wellness_modifica
   - wellness_calcola
+  - wellness_grafico
+  - wellness_foto

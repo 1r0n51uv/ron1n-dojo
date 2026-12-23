@@ -8,6 +8,8 @@ Si lancia con il Python di Hermes nel container di prova, mai sul mini PC.
   quello scelto e salva l'immagine; l'API è finta, niente rete (ROOM-016).
 - ``wellness`` (HERMES_HOME del profile chopper): letture nei soli percorsi
   ammessi, modifiche ferme senza la tua approvazione (ROOM-018).
+- ``immagini`` (stesso HERMES_HOME): i grafici e le foto escono come file che
+  Hermes accetta di mandare in chat; niente indirizzi estranei (ROOM-018).
 """
 
 import sys
@@ -113,4 +115,79 @@ def wellness() -> None:
     print("ok   dojo-wellness: legge il permesso, modifica solo con approvazione")
 
 
-{"kanban-archive": kanban_archive, "cloudflare": cloudflare, "wellness": wellness}[sys.argv[1]]()
+def immagini() -> None:
+    import io
+    import json
+    import os
+    from datetime import date, timedelta
+    from pathlib import Path
+    from unittest import mock
+
+    import requests
+    from gateway.platforms.base import BasePlatformAdapter, validate_media_delivery_path
+    from PIL import Image
+    from tools.registry import registry
+
+    os.environ["RON1NOS_TOKEN"] = "r1n_finto"
+    plugins.discover_plugins()
+    tool = {n: registry.get_entry(f"wellness_{n}") for n in ("grafico", "foto")}
+    assert all(e is not None and e.toolset == "wellness" for e in tool.values()), "tool non registrati"
+    giorni = [date(2026, 12, 22) - timedelta(days=29 - i) for i in range(30)]
+    report = {
+        "days": 30, "averageKcal": 2100,
+        "series": [{"date": str(d), "kcal": 1900 + i * 15, "logged": i % 4 != 0, "goalKcal": 2200 if i > 5 else None}
+                   for i, d in enumerate(giorni)],
+        "macros": {"protein": 140.4, "carbs": 230, "fat": 65}, "goal": {"protein": 160, "carbs": 220, "fat": 70},
+        "weight": {"points": [{"date": str(d), "kg": 80 - i / 10} for i, d in enumerate(giorni[::5])]},
+    }
+    es = {"name": "Panca piana " * 12, "timed": False, "range": "6m",
+          "points": [{"day": str(d), "best1RMKg": 90 + i} for i, d in enumerate(giorni[::3])]}
+    settimana = {"groups": [{"group": "petto", "sets": 12}, {"group": None, "sets": 3}]}
+    gruppi = {"groups": ["petto", None], "weeks": [settimana] * 5}
+    jpg = b"\xff\xd8\xffprova"
+
+    def usa(nome: str, args: dict, corpo: dict, url_foto: list | None = None) -> dict:
+        r = mock.Mock(status_code=200, json=lambda: corpo)
+        f = mock.MagicMock(status_code=200)
+        f.__enter__.return_value = f
+        f.iter_content.return_value = [jpg]
+        with mock.patch.object(requests.Session, "request", return_value=r), \
+                mock.patch.object(requests.Session, "get", return_value=f) as get:
+            esito = json.loads(tool[nome].handler(args))
+        if url_foto is not None:
+            url_foto += [(c.args[0], c.kwargs["headers"]) for c in get.call_args_list]
+        return esito
+
+    def file(esito: dict) -> bytes:
+        assert esito["ok"], esito
+        media, testo = BasePlatformAdapter.extract_media(f"Ecco.\n{esito['allega']}\nBene.")
+        assert len(media) == 1 and "MEDIA" not in testo, (media, testo)
+        assert validate_media_delivery_path(media[0][0]), f"Hermes non lo manderebbe: {media}"
+        p = Path(media[0][0])
+        dati = p.read_bytes()
+        p.unlink()
+        return dati
+
+    for args, corpo in (({"tipo": "peso"}, report), ({"tipo": "calorie"}, report), ({"tipo": "macro"}, report),
+                        ({"tipo": "esercizio", "nome": "Panca"}, es), ({"tipo": "gruppi_muscolari"}, gruppi)):
+        img = Image.open(io.BytesIO(file(usa("grafico", args, corpo))))
+        assert img.format == "PNG" and img.size == (1200, 800), args
+    vuoto = {**report, "weight": {"points": []}}
+    assert not usa("grafico", {"tipo": "peso"}, vuoto)["ok"], "un grafico senza dati"
+
+    ident = "0" * 8 + "-0000-0000-0000-" + "0" * 12
+    for args, corpo, atteso in (
+        ({"tipo": "ricetta", "id": ident}, {"imageUrl": f"/api/v1/nutrition/recipes/{ident}/photo?v=1"}, True),
+        ({"tipo": "ricetta", "id": ident}, {"imageUrl": "https://images.yazio-cdn.com/process/x"}, False),
+        ({"tipo": "esercizio", "nome": "Panca"},
+         {"image": {"url": "/api/v1/workout/catalog/images/Bench_Press/0.jpg"}}, True)):
+        viste: list = []
+        assert file(usa("foto", args, corpo, viste)) == jpg
+        assert len(viste) == 1 and bool(viste[0][1]) == atteso, f"token al posto sbagliato: {viste}"
+    for brutta in ("https://example.com/a.jpg", "/api/v1/nutrition/../documents/1", "https://images.yazio-cdn.com.x.it/a"):
+        viste = []
+        assert not usa("foto", {"tipo": "ricetta", "id": ident}, {"imageUrl": brutta}, viste)["ok"] and not viste, brutta
+    print("ok   dojo-wellness: grafici e foto arrivano in chat")
+
+
+{"kanban-archive": kanban_archive, "cloudflare": cloudflare, "wellness": wellness, "immagini": immagini}[sys.argv[1]]()
