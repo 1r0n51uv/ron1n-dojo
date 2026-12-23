@@ -15,10 +15,15 @@ providers:
   claude-subscription-directsdk-experimental:
     stale_timeout_seconds: 900
 
+# Foto dei piatti che ron1nOS non ha: stesso backend e stessa quota gratuita di
+# image-chef (ROOM-016). I grafici li disegna dojo-wellness, senza quota.
+image_gen:
+  provider: dojo-cloudflare
+
 platform_toolsets:
-  cli: [wellness, clarify, skills, memory]
-  api_server: [wellness, clarify, skills, memory]
-  telegram: [wellness, clarify, skills, memory]
+  cli: [wellness, image_gen, clarify, skills, memory]
+  api_server: [wellness, image_gen, clarify, skills, memory]
+  telegram: [wellness, image_gen, clarify, skills, memory]
 
 # A chi non conosce il bot dà solo un codice: finché non lo approvi con
 # `hermes -p chopper pairing approve telegram <codice>` non risponde.

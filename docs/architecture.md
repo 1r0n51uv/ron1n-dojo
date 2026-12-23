@@ -107,11 +107,11 @@ tutti i profiles (multiplexing) e il dispatcher Kanban.
 
 ### Agenti della lab
 
-| Agente                   | Ruolo                                                                                                                       | Toolset                           | Token GitHub |
-| ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------ |
-| `concierge` (Nico Robin) | tuttofare di casa: risponde, consiglia, ricorda, manda da Chopper, ron1nOS o Claude Code                                    | clarify, todo, memory, tts        | nessuno      |
-| `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                      | image_gen, file                   | nessuno      |
-| `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione; anche su Telegram | wellness, clarify, skills, memory | nessuno      |
+| Agente                   | Ruolo                                                                                                                                             | Toolset                                      | Token GitHub |
+| ------------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------- | ------------ |
+| `concierge` (Nico Robin) | tuttofare di casa: risponde, consiglia, ricorda, manda da Chopper, ron1nOS o Claude Code                                                          | clarify, todo, memory, tts                   | nessuno      |
+| `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                                            | image_gen, file                              | nessuno      |
+| `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione, manda grafici e foto; anche su Telegram | wellness, image_gen, clarify, skills, memory | nessuno      |
 
 ## Modelli
 

@@ -5,7 +5,7 @@ description: Punto della situazione, consigli e modifiche alla dieta con i dati 
 
 # Wellness
 
-Metodo per usare `wellness_leggi`, `wellness_modifica` e `wellness_calcola`.
+Metodo per usare gli strumenti `wellness_*` e le immagini.
 Le formule e i criteri vengono dalla skill `fitness-nutrition` di Hermes
 (MIT, Hailey Marshall), adattati a un agente senza terminale.
 
@@ -28,6 +28,26 @@ dettaglio. Di un dato vecchio di' sempre la data.
 Guarda prima quanti giorni sono registrati (`logged`): con meno di 10 su 30
 la media dice poco, e va detto. Il peso si legge come tendenza di 2-4
 settimane, non da un giorno all'altro.
+
+## Immagini
+
+| Cosa vuoi mostrare                    | Strumento                                  |
+| ------------------------------------- | ------------------------------------------ |
+| Peso, calorie o macro nel periodo     | `wellness_grafico` peso, calorie, macro    |
+| Progressi su un esercizio             | `wellness_grafico` esercizio               |
+| Equilibrio fra i gruppi muscolari     | `wellness_grafico` gruppi_muscolari        |
+| Una ricetta che c'è già, un esercizio | `wellness_foto`                            |
+| Un piatto nuovo, o senza foto         | `image_generate`, `aspect_ratio` landscape |
+
+- Se proponi o racconti una ricetta di ron1nOS, prova sempre `wellness_foto`
+  con il suo `id` e manda la foto. Se non c'è, scrivi e proponi di generarla:
+  `image_generate` parte solo se te la chiede.
+- Nel punto della situazione basta il grafico che spiega il giudizio.
+- `image_generate` usa una quota gratuita al giorno, la stessa delle foto delle
+  ricette: una foto per richiesta, senza ritentare. Prompt in inglese, 60-100
+  parole: il piatto cotto e impiattato, gli ingredienti che ci sono davvero,
+  tavolo chiaro, luce naturale; niente testo, persone o corpi.
+- Una foto generata è un'idea del piatto: dillo in due parole.
 
 ## Criteri
 

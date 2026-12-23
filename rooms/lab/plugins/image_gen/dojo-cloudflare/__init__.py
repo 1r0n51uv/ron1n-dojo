@@ -1,6 +1,6 @@
 """Backend `image_gen` su Cloudflare Workers AI (ROOM-016).
 
-Genera le foto delle ricette con FLUX.2 Klein 4B. Sul piano Workers Free la
+Genera le foto delle ricette, e quelle di chopper (ROOM-018), con FLUX.2 Klein 4B. Sul piano Workers Free la
 quota è giornaliera e, finita, l'API risponde con un errore senza addebiti.
 Solo da testo a immagine: indirizzo, modello e misure sono fissi, l'agente
 sceglie soltanto il prompt e l'orientamento.
@@ -46,7 +46,7 @@ def _motivo(risposta: requests.Response) -> str:
     except (ValueError, AttributeError, TypeError):
         testo = ""
     if risposta.status_code in (401, 403):
-        return f"Cloudflare rifiuta il token: controlla IMAGE_CHEF_CLOUDFLARE_* in dojo.env ({testo})"
+        return f"Cloudflare rifiuta il token: controlla <AGENTE>_CLOUDFLARE_* in dojo.env ({testo})"
     if risposta.status_code == 429:
         return f"limite di Cloudflare raggiunto, la quota gratuita riparte a mezzanotte UTC ({testo})"
     return f"Cloudflare ha risposto {risposta.status_code} ({testo})"
@@ -76,9 +76,9 @@ class CloudflareImageGenProvider(StaticImageGenProvider):
             return errore("questo backend genera solo da testo", "modality_unsupported")
         account, token = _credenziali()
         if not account or not token:
-            return errore("mancano IMAGE_CHEF_CLOUDFLARE_ACCOUNT_ID o _API_TOKEN in dojo.env", "auth_required")
+            return errore("mancano <AGENTE>_CLOUDFLARE_ACCOUNT_ID o _API_TOKEN in dojo.env", "auth_required")
         if not re.fullmatch(r"[0-9a-f]{32}", account):
-            return errore("IMAGE_CHEF_CLOUDFLARE_ACCOUNT_ID non valido: sono 32 cifre esadecimali", "auth_required")
+            return errore("<AGENTE>_CLOUDFLARE_ACCOUNT_ID non valido: sono 32 cifre esadecimali", "auth_required")
 
         larghezza, altezza = MISURE[aspetto]
         campi = {"prompt": prompt, "width": str(larghezza), "height": str(altezza)}

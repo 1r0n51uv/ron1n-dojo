@@ -98,7 +98,7 @@ COPY rooms/lab/profiles /opt/dojo/profiles
 # dojo-wellness (ROOM-018), i dati di ron1nOS per chopper.
 COPY rooms/lab/plugins/ /opt/hermes/plugins/
 RUN for p in dojo-kanban-archive dojo-wellness image_gen/dojo-cloudflare; do \
-      /opt/hermes/.venv/bin/python -m py_compile "/opt/hermes/plugins/$p/__init__.py"; \
+      /opt/hermes/.venv/bin/python -m py_compile "/opt/hermes/plugins/$p/"*.py; \
     done
 COPY flows /opt/dojo/flows
 COPY skills /opt/dojo/skills

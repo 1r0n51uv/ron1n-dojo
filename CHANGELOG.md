@@ -4,6 +4,10 @@ Cosa cambia nel dojo (stanze, profili, flussi, script), il giorno più
 recente in alto. Ogni PR aggiunge la sua riga in cima, sotto il giorno del
 merge.
 
+## 2026-12-23
+
+- `chopper` risponde anche con le immagini quando servono: grafici di peso, calorie, macro, esercizi e gruppi muscolari (`wellness_grafico`), foto già in ron1nOS di ricette ed esercizi (`wellness_foto`) e piatti generati con Cloudflare, con `CHOPPER_CLOUDFLARE_*` in `dojo.env`; egress verso `images.yazio-cdn.com`; se una ricetta ha già la foto la manda sempre (ROOM-018) ([#50](https://github.com/1r0n51uv/ron1n-dojo/pull/50))
+
 ## 2026-12-22
 
 - I bot rispondono anche con un vocale: Voicebox nella lab (solo CPU), una voce per agente e Voice Design per inventarla. `concierge` arriva su Telegram con il suo bot, `CONCIERGE_TELEGRAM_BOT_TOKEN` in `dojo.env`, e manda un vocale quando glielo chiedi, con il profilo `Test` e Qwen3-TTS 0.6B (ROOM-020) ([#49](https://github.com/1r0n51uv/ron1n-dojo/pull/49))

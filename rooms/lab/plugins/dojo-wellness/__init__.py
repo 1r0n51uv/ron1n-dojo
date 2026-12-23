@@ -9,22 +9,35 @@ restano fuori, e `ron1nos-proxy` li rifiuta comunque.
   ``pre_tool_call`` chiede la tua approvazione a Hermes, che senza risposta la
   blocca. La richiesta mostra i dati veri, non solo il riassunto dell'agente.
 - ``wellness_calcola``: formule, senza rete.
+- ``wellness_grafico``: un PNG disegnato dai dati di ron1nOS (grafici.py).
+- ``wellness_foto``: la foto che ron1nOS ha già di una ricetta o un esercizio.
+
+Le immagini finiscono in ``cache/generated/images`` del profile e arrivano in
+chat quando la risposta contiene la riga ``MEDIA:`` che il tool restituisce.
 """
 
 from __future__ import annotations
 
+import base64
 import json
 import re
 import uuid
 from urllib.parse import quote
 
 import requests
+from agent.image_gen_provider import save_b64_image
 from agent.secret_scope import get_secret
+
+from . import grafici
 
 # Filtro davanti a ron1nOS sulla rete interna (compose.yaml).
 BASE = "http://ron1nos-proxy:8080/api/v1"
 TIMEOUT = (10, 60)
 MAX_CARATTERI = 60_000
+MAX_FOTO = 5 * 1024 * 1024
+# Le foto delle ricette importate da YAZIO: pubbliche, dal proxy dell'egress.
+CDN_YAZIO = "https://images.yazio-cdn.com/"
+FOTO_CATALOGO = re.compile(r"/workout/catalog/images/[\w.,()'%&+-]+/\d\.jpg")
 UUID = re.compile(r"[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}", re.I)
 
 # risorsa: (percorso, parametri ammessi). {id} è un uuid, {nome} testo libero.
@@ -140,6 +153,41 @@ CALCOLA = {
             "ripetizioni": {"type": "integer"},
         },
         "required": ["calcolo"],
+    },
+}
+
+GRAFICO = {
+    "name": "wellness_grafico",
+    "description": (
+        "Disegna un grafico con i dati veri di ron1nOS e restituisce la riga `allega` da mettere nella risposta. "
+        "peso, calorie (con l'obiettivo) e macro (media contro obiettivo): giorni 30|90. "
+        "esercizio: `nome` e range 3m|6m|1y|all, massimale stimato per seduta. "
+        "gruppi_muscolari: serie a settimana, `settimane` complete 1-51."),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "tipo": {"type": "string", "enum": ["peso", "calorie", "macro", "esercizio", "gruppi_muscolari"]},
+            "giorni": {"type": "integer", "enum": [30, 90]},
+            "nome": {"type": "string"},
+            "range": {"type": "string", "enum": ["3m", "6m", "1y", "all"]},
+            "settimane": {"type": "integer", "minimum": 1, "maximum": 51},
+        },
+        "required": ["tipo"],
+    },
+}
+FOTO = {
+    "name": "wellness_foto",
+    "description": (
+        "Prende la foto che ron1nOS ha già di una ricetta (`id`) o di un esercizio (`nome`) e restituisce la riga "
+        "`allega` da mettere nella risposta. Se la foto non c'è lo dice."),
+    "parameters": {
+        "type": "object",
+        "properties": {
+            "tipo": {"type": "string", "enum": ["ricetta", "esercizio"]},
+            "id": {"type": "string"},
+            "nome": {"type": "string"},
+        },
+        "required": ["tipo"],
     },
 }
 
@@ -262,6 +310,82 @@ def calcola(args: dict, **_) -> str:
         return _errore(e)
 
 
+def _allega(dati: bytes, nome: str, estensione: str) -> str:
+    percorso = save_b64_image(base64.b64encode(dati).decode(), prefix=nome, extension=estensione)
+    return _json({"ok": True, "allega": f"MEDIA:{percorso}",
+                  "nota": "copia `allega` così com'è, su una riga sola, nella risposta"})
+
+
+def grafico(args: dict, **_) -> str:
+    try:
+        tipo = args.get("tipo")
+        if tipo in ("peso", "calorie", "macro"):
+            percorso, parametri = "/nutrition/report", {"days": args.get("giorni") or 30}
+        elif tipo == "esercizio":
+            percorso, parametri = _percorso(LETTURE["allenamento_esercizio"][0], args), {"range": args.get("range") or "6m"}
+        elif tipo == "gruppi_muscolari":
+            # Una in più: quella in corso non entra nella media.
+            percorso, parametri = "/workout/muscle-groups", {"weeks": int(args.get("settimane") or 4) + 1}
+        else:
+            raise ValueError(f"tipo sconosciuto: {tipo}")
+        dati = _chiama("GET", percorso, params=parametri)["dati"]
+        return _allega(getattr(grafici, tipo)(dati), f"grafico_{tipo}", "png")
+    except Exception as e:  # noqa: BLE001
+        return _errore(e)
+
+
+def _scarica(url: str, interna: bool) -> tuple[bytes, str]:
+    """I byte e l'estensione di una foto. Il token va solo a ron1nOS."""
+    with requests.Session() as s:
+        s.trust_env = not interna
+        with s.get(url, headers=_intestazioni() if interna else {}, timeout=TIMEOUT,
+                   allow_redirects=False, stream=True) as r:
+            if r.status_code != 200:
+                raise ValueError(f"foto non disponibile ({r.status_code})")
+            dati = b""
+            for pezzo in r.iter_content(64 * 1024):
+                dati += pezzo
+                if len(dati) > MAX_FOTO:
+                    raise ValueError("foto troppo grande")
+    if dati.startswith(b"\xff\xd8\xff"):
+        return dati, "jpg"
+    if dati.startswith(b"\x89PNG\r\n\x1a\n"):
+        return dati, "png"
+    if dati[:4] == b"RIFF" and dati[8:12] == b"WEBP":
+        return dati, "webp"
+    raise ValueError("la risposta non è una foto")
+
+
+def foto(args: dict, **_) -> str:
+    try:
+        tipo = args.get("tipo")
+        if tipo == "ricetta":
+            percorso = _percorso(LETTURE["ricetta"][0], args)
+            url = _chiama("GET", percorso)["dati"].get("imageUrl")
+            propria = f"{percorso}/photo"
+        elif tipo == "esercizio":
+            url = (_chiama("GET", _percorso(LETTURE["allenamento_esercizio"][0], args))["dati"].get("image") or {}).get("url")
+            propria = None
+        else:
+            raise ValueError(f"tipo sconosciuto: {tipo}")
+        if not url:
+            raise ValueError("ron1nOS non ha una foto")
+        if url.startswith(CDN_YAZIO):
+            try:
+                dati, estensione = _scarica(url, interna=False)
+            except requests.RequestException as e:
+                raise ValueError(f"il sito delle foto di YAZIO non risponde ({type(e).__name__})") from e
+        else:
+            # Dall'indirizzo si tiene solo il percorso, e solo se è uno di quelli attesi.
+            relativo = url.split("?")[0].removeprefix("/api/v1")
+            if relativo != propria and not (propria is None and FOTO_CATALOGO.fullmatch(relativo)):
+                raise ValueError("la foto sta su un sito che non posso raggiungere")
+            dati, estensione = _scarica(BASE + relativo, interna=True)
+        return _allega(dati, f"foto_{tipo}", estensione)
+    except Exception as e:  # noqa: BLE001
+        return _errore(e)
+
+
 def approvazione(tool_name: str = "", args: dict | None = None, **_) -> dict | None:
     """Ogni modifica passa da te: Hermes la blocca se neghi o non rispondi."""
     if tool_name != "wellness_modifica":
@@ -283,4 +407,6 @@ def register(ctx) -> None:
     ctx.register_tool(name="wellness_leggi", toolset="wellness", schema=LEGGI, handler=leggi, emoji="📊")
     ctx.register_tool(name="wellness_modifica", toolset="wellness", schema=MODIFICA, handler=modifica, emoji="🥗")
     ctx.register_tool(name="wellness_calcola", toolset="wellness", schema=CALCOLA, handler=calcola, emoji="🧮")
+    ctx.register_tool(name="wellness_grafico", toolset="wellness", schema=GRAFICO, handler=grafico, emoji="📈")
+    ctx.register_tool(name="wellness_foto", toolset="wellness", schema=FOTO, handler=foto, emoji="📷")
     ctx.register_hook("pre_tool_call", approvazione)
