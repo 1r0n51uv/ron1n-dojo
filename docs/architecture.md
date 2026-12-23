@@ -55,7 +55,7 @@ sopra Hermes. Il PC Windows con WSL2 serve solo per le prove.
   rete `internal` non ha rotta verso internet.
 - La **WebUI** è l'unico canale: password in `webui.env` e, da fuori,
   Cloudflare Access. Telegram è uscito dal dojo (ROOM-002), tranne che per
-  `chopper` (ROOM-018).
+  `chopper` (ROOM-018) e `concierge` (ROOM-020), che rispondono anche a voce.
 - Su **GitHub** gli agenti usano il tuo account con un token fine-grained
   per agente, limitato ai repo dei progetti. Le loro PR risultano tue,
   quindi i repo app chiedono la CI verde ma non un'approvazione: il merge
@@ -109,7 +109,7 @@ tutti i profiles (multiplexing) e il dispatcher Kanban.
 
 | Agente                   | Ruolo                                                                                                                       | Toolset                           | Token GitHub |
 | ------------------------ | --------------------------------------------------------------------------------------------------------------------------- | --------------------------------- | ------------ |
-| `concierge` (Nico Robin) | tuttofare di casa: risponde, consiglia, ricorda, manda da Chopper, ron1nOS o Claude Code                                    | clarify, todo, memory             | nessuno      |
+| `concierge` (Nico Robin) | tuttofare di casa: risponde, consiglia, ricorda, manda da Chopper, ron1nOS o Claude Code                                    | clarify, todo, memory, tts        | nessuno      |
 | `image-chef`             | una foto per ricetta di ron1nOS, generata con Cloudflare Workers AI e salvata nella cartella di lavoro                      | image_gen, file                   | nessuno      |
 | `chopper`                | benessere: legge nutrizione e allenamento da ron1nOS, consiglia, cambia la dieta con la tua approvazione; anche su Telegram | wellness, clarify, skills, memory | nessuno      |
 

@@ -18,6 +18,24 @@ platform_toolsets:
   cli: [clarify, todo, memory]
   # WebUI (ROOM-009) via API del gateway.
   api_server: [clarify, todo, memory]
+  # In più `tts`: un vocale quando glielo chiedi (ROOM-020).
+  telegram: [clarify, todo, memory, tts]
+
+# A chi non conosce il bot dà solo un codice: finché non lo approvi con
+# `hermes -p concierge pairing approve telegram <codice>` non risponde.
+unauthorized_dm_behavior: pair
+
+# Voce dei vocali su Telegram (ROOM-020): il profilo `Test` di Voicebox con
+# Qwen3-TTS 0.6B. Il vocale arriva quando lo chiedi; `/voice tts` lo mette su
+# ogni risposta, `/voice off` lo toglie. Voicebox non ha chiavi: `api_key` è un
+# segnaposto che il client pretende.
+tts:
+  provider: openai
+  openai:
+    base_url: http://voicebox:17493/v1
+    api_key: voicebox
+    model: qwen-tts-0.6B
+    voice: Test
 
 kanban:
   dispatch_in_gateway: false

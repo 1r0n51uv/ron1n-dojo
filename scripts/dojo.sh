@@ -62,6 +62,12 @@ DOJO_GID=$(id -g)
 DOJO_AGENTS="${accesi[*]}"
 WEBUI_PORT=$(val WEBUI_PORT)
 DASHBOARD_PORT=$(val DASHBOARD_PORT)
+VOICEBOX_PORT=$(val VOICEBOX_PORT)
+VOICEBOX_HOSTS=$(val VOICEBOX_HOSTS)
+# Voicebox non ha login (ROOM-020): solo 127.0.0.1 o un indirizzo Tailscale.
+VOICEBOX_BIND=$(val VOICEBOX_BIND)
+[[ -z $VOICEBOX_BIND || $VOICEBOX_BIND == 127.0.0.1 || $VOICEBOX_BIND =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]] ||
+  die "VOICEBOX_BIND in $conf deve essere 127.0.0.1 o l'IP Tailscale, non $VOICEBOX_BIND"
 WEBUI_BIND=$(val WEBUI_BIND)
 [[ -z $WEBUI_BIND || $WEBUI_BIND =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
   die "WEBUI_BIND in $conf deve essere un indirizzo IPv4 (127.0.0.1 o 0.0.0.0), non $WEBUI_BIND"
@@ -72,7 +78,7 @@ DASHBOARD_BIND=$(val DASHBOARD_BIND)
 DASHBOARD_PUBLIC_URL=$(val DASHBOARD_PUBLIC_URL)
 [[ -z $DASHBOARD_PUBLIC_URL || $DASHBOARD_PUBLIC_URL =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] ||
   die "DASHBOARD_PUBLIC_URL in $conf deve essere un indirizzo come https://hermes.ron1n.space, non $DASHBOARD_PUBLIC_URL"
-export DOJO_AGENTS DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
+export DOJO_AGENTS DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT VOICEBOX_PORT VOICEBOX_HOSTS VOICEBOX_BIND WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
 
 compose() {
   docker compose --project-directory "$base" -f "$base/compose.yaml" "$@"
@@ -118,7 +124,7 @@ create_credentials() {
 }
 
 # Chiavi di dojo.env che non vanno agli agenti: sono per compose e dojo.sh.
-di_dojo() { [[ $1 == DOJO_* || $1 == *_PORT || $1 == WEBUI_* || $1 == DASHBOARD_* ]]; }
+di_dojo() { [[ $1 == DOJO_* || $1 == *_PORT || $1 == WEBUI_* || $1 == DASHBOARD_* || $1 == VOICEBOX_* ]]; }
 
 # Il prefisso delle chiavi di un agente: image-chef -> IMAGE_CHEF_.
 prefisso() {
@@ -332,7 +338,7 @@ status() {
     echo "NO   la room è spenta: scripts/dojo.sh up"
     return 1
   fi
-  for p in webui webui-proxy dashboard egress; do
+  for p in webui webui-proxy dashboard egress voicebox; do
     verify "servizio $p" "servizio $p fermo: docker compose logs $p in rooms/$room" running "$p"
   done
   verify "login Claude" "login Claude mancante: scripts/dojo.sh claude" claude_logged_in
