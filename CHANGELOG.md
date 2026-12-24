@@ -6,7 +6,7 @@ merge.
 
 ## 2026-12-24
 
-- La voce di ogni bot si sceglie dalla pagina delle voci e vale dal vocale successivo; una voce in uso non si può eliminare (ROOM-020)
+- La voce di ogni bot si sceglie dalla pagina delle voci e vale dal vocale successivo; una voce in uso non si può eliminare (ROOM-020) ([#56](https://github.com/1r0n51uv/ron1n-dojo/pull/56))
 - Pocket TTS al posto di Voicebox: vocali in pochi secondi con circa 2 GB di RAM. Una pagina per creare le voci da un file o registrando dal telefono, con la conferma del consenso, provarle ed eliminarle. `dojo.sh up` spegne i servizi tolti (ROOM-020) ([#55](https://github.com/1r0n51uv/ron1n-dojo/pull/55))
 
 ## 2026-12-23
