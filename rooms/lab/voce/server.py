@@ -2,7 +2,8 @@
 pagina per caricare e gestire le voci clonate.
 
 Una voce è una cartella in VOCE_DATI: campione.wav, voce.json (nome, persona,
-consenso) e stato.safetensors, il campione già elaborato per il modello.
+consenso) e stato.safetensors, il campione già elaborato per il modello. Un bot
+chiede la voce `bot:<agente>`: quale sia si sceglie dalla pagina, in bot.json.
 Senza login: lo proteggono la rete, Tailscale e Cloudflare Access.
 """
 
@@ -40,6 +41,12 @@ HOSTS = ["voce", "localhost", "127.0.0.1", *filter(None, os.environ.get("VOCE_HO
 # generare quando è già caricato, più un margine per gli altri servizi.
 SERVONO_CARICARE = 3200
 SERVONO_PRONTO = 700
+# I bot, separati da virgole: agente=nome=voce di partenza.
+BOT = {
+    agente: (nome, voce)
+    for agente, nome, voce in (b.split("=") for b in os.environ.get("VOCE_BOT", "").split(",") if b)
+}
+PREFISSO_BOT = "bot:"
 MAX_FILE = 25 * 2**20
 MAX_TESTO = 4096
 MIN_SECONDI, MAX_SECONDI = 5, 30
@@ -85,6 +92,37 @@ class Voci:
     @staticmethod
     def elenco() -> list[dict]:
         return [json.loads(f.read_text()) | {"id": f.parent.name} for f in sorted(DATI.glob("[a-z0-9]*/voce.json"))]
+
+
+class Abbinamenti:
+    """Quale voce usa ogni bot."""
+
+    lock = threading.Lock()
+
+    @staticmethod
+    def leggi() -> dict[str, str]:
+        file = DATI / "bot.json"
+        scelte = json.loads(file.read_text()) if file.is_file() else {}
+        return {agente: scelte.get(agente) or Voci.chiave(voce) for agente, (_, voce) in BOT.items()}
+
+    @classmethod
+    def scegli(cls, agente: str, chiave: str) -> None:
+        with cls.lock:
+            _scrivi(DATI / "bot.json", cls.leggi() | {agente: chiave})
+
+    @classmethod
+    def usata_da(cls, chiave: str) -> list[str]:
+        return [BOT[agente][0] for agente, voce in cls.leggi().items() if voce == chiave]
+
+    @classmethod
+    def voce(cls, richiesta: str) -> Path:
+        """La cartella della voce chiesta per nome o da un bot."""
+        if not richiesta.startswith(PREFISSO_BOT):
+            return Voci.trova(richiesta)
+        agente = richiesta.removeprefix(PREFISSO_BOT)
+        if agente not in BOT:
+            raise HTTPException(404, f"Bot «{agente}» sconosciuto. Bot: {', '.join(BOT) or 'nessuno'}.")
+        return Voci.trova(cls.leggi()[agente])
 
 
 def ram_libera() -> int | None:
@@ -243,7 +281,8 @@ def pagina():
 
 @app.get("/voci")
 def voci():
-    return {"voci": Voci.elenco(), "consenso": CONSENSO, "min": MIN_SECONDI, "max": MAX_SECONDI}
+    bot = [{"id": a, "nome": BOT[a][0], "voce": v} for a, v in Abbinamenti.leggi().items()]
+    return {"voci": Voci.elenco(), "bot": bot, "consenso": CONSENSO, "min": MIN_SECONDI, "max": MAX_SECONDI}
 
 
 def _consenso(persona: str, consenso: bool) -> dict:
@@ -320,6 +359,8 @@ def conferma(nome: str, d: Dichiarazione):
 @app.delete("/voci/{nome}", status_code=204)
 def elimina(nome: str):
     cartella = Voci.trova(nome)
+    if bot := Abbinamenti.usata_da(cartella.name):
+        raise HTTPException(409, f"La usa {' e '.join(bot)}: prima scegli un'altra voce per il bot.")
     with motore.lock:
         shutil.rmtree(cartella)
         motore.dimentica(cartella.name)
@@ -330,6 +371,22 @@ def elimina(nome: str):
 @app.get("/voci/{nome}/campione")
 def campione(nome: str):
     return FileResponse(Voci.trova(nome) / "campione.wav", media_type="audio/wav", headers={"Cache-Control": "no-store"})
+
+
+class Scelta(BaseModel):
+    voce: str
+
+
+@app.put("/bot/{agente}")
+def scegli(agente: str, s: Scelta):
+    if agente not in BOT:
+        raise HTTPException(404, "Bot sconosciuto.")
+    cartella = Voci.trova(s.voce)
+    if not json.loads((cartella / "voce.json").read_text()).get("consenso"):
+        raise HTTPException(400, "Prima conferma il consenso di questa voce.")
+    Abbinamenti.scegli(agente, cartella.name)
+    log.info("Bot %s: voce %s", agente, cartella.name)
+    return {"id": agente, "voce": cartella.name}
 
 
 class Parlato(BaseModel):
@@ -346,7 +403,7 @@ def parla(p: Parlato):
     testo = " ".join(p.input.split())
     if not testo:
         raise HTTPException(400, "Il testo è vuoto.")
-    pcm, frequenza = motore.genera(Voci.trova(p.voice), testo)
+    pcm, frequenza = motore.genera(Abbinamenti.voce(p.voice), testo)
     tipo, uscita = FORMATI[p.response_format]
     if p.response_format == "wav":
         import io

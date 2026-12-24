@@ -149,6 +149,27 @@
         color: var(--carta);
         border-color: var(--errore);
       }
+      #bot {
+        margin-bottom: 0.9rem;
+      }
+      #abbinamenti {
+        display: grid;
+        gap: 0.9rem;
+      }
+      #esito-bot:not(:empty) {
+        margin-top: 0.9rem;
+      }
+      select {
+        width: 100%;
+        min-height: 46px;
+        font: inherit;
+        font-weight: 400;
+        color: inherit;
+        background: var(--fondo);
+        border: 1px solid var(--bordo);
+        border-radius: 10px;
+        padding: 0.6rem;
+      }
       :focus-visible {
         outline: 3px solid var(--accento);
         outline-offset: 2px;
@@ -208,6 +229,11 @@
     <main>
       <h1>Voci dei bot</h1>
       <p id="vuoto" class="tenue" hidden>Nessuna voce: aggiungi la prima qui sotto.</p>
+      <section id="bot" hidden>
+        <h2>Bot</h2>
+        <div id="abbinamenti"></div>
+        <p id="esito-bot" role="status"></p>
+      </section>
       <ul id="elenco" aria-label="Voci salvate"></ul>
       <section>
         <h2>Nuova voce</h2>
@@ -308,7 +334,42 @@
         $('#limiti').textContent =
           `Da ${config.min} a ${config.max} secondi; l'ideale è 15-30. Oltre, si usa solo l'inizio.`
         $('#vuoto').hidden = config.voci.length > 0
+        $('#bot').hidden = !config.bot.length
+        $('#abbinamenti').replaceChildren(...config.bot.map(abbina))
         $('#elenco').replaceChildren(...config.voci.map(scheda))
+      }
+
+      function abbina(b) {
+        const label = document.createElement('label'),
+          select = document.createElement('select')
+        label.className = 'campo'
+        label.append(b.nome, select)
+        for (const v of config.voci) {
+          const o = new Option(v.consenso ? v.nome : `${v.nome} (consenso da confermare)`, v.id)
+          o.disabled = !v.consenso && v.id !== b.voce
+          select.add(o)
+        }
+        if (!config.voci.some((v) => v.id === b.voce)) {
+          select.prepend(new Option('Nessuna: scegli una voce', ''))
+          b.voce = ''
+        }
+        select.value = b.voce
+        select.onchange = async () => {
+          tocco()
+          select.disabled = true
+          const esito = $('#esito-bot'),
+            nome = select.selectedOptions[0].text
+          try {
+            await api(`bot/${b.id}`, { ...json({ voce: select.value }), method: 'PUT' })
+            await aggiorna()
+            scrivi(esito, `${b.nome} ora usa la voce ${nome}.`)
+          } catch (e) {
+            select.value = b.voce
+            scrivi(esito, e.message, true)
+          }
+          select.disabled = false
+        }
+        return label
       }
 
       function scheda(v) {
@@ -316,11 +377,13 @@
         const url = `voci/${encodeURIComponent(v.id)}`,
           stato = $('.stato', li)
         $('h3', li).textContent = v.nome
+        const usata = config.bot.filter((b) => b.voce === v.id).map((b) => b.nome)
         const quando = v.consenso && new Date(v.consenso.data).toLocaleDateString('it-IT')
         $('.info', li).textContent = [
           v.persona && `Voce di ${v.persona}`,
           `${Math.round(v.secondi)} s di campione`,
           quando && `consenso confermato il ${quando}`,
+          usata.length && `usata da ${usata.join(' e ')}`,
         ]
           .filter(Boolean)
           .join(' · ')
@@ -359,12 +422,7 @@
           b.disabled = false
         }
         $('.elimina', li).onclick = async () => {
-          if (
-            !confirm(
-              `Eliminare la voce «${v.nome}» e il suo campione? Un bot che la usa risponderà solo per iscritto.`,
-            )
-          )
-            return
+          if (!confirm(`Eliminare la voce «${v.nome}» e il suo campione?`)) return
           try {
             await api(url, { method: 'DELETE' })
             await aggiorna()

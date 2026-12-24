@@ -25,7 +25,7 @@ platform_toolsets:
 # `hermes -p concierge pairing approve telegram <codice>` non risponde.
 unauthorized_dm_behavior: pair
 
-# Voce dei vocali su Telegram (ROOM-020): la voce `Test` della pagina
+# Voce dei vocali su Telegram (ROOM-020): la voce scelta nella pagina
 # delle voci, con Pocket TTS. Il vocale arriva quando lo chiedi; `/voice tts` lo mette su
 # ogni risposta, `/voice off` lo toglie. Il servizio non ha chiavi: `api_key` è un
 # segnaposto che il client pretende.
@@ -35,7 +35,7 @@ tts:
     base_url: http://voce:8000/v1
     api_key: voce
     model: pocket
-    voice: Test
+    voice: "bot:concierge"
 
 kanban:
   dispatch_in_gateway: false

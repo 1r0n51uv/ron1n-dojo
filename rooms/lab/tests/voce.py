@@ -5,11 +5,13 @@ docker run --rm -i -e VOCE_DATI=/tmp/dati -w /app <immagine> python - < rooms/la
 
 import io
 import math
+import os
 import struct
 import sys
 import wave
 
 sys.path.insert(0, "/app")
+os.environ["VOCE_BOT"] = "concierge=Nico Robin=Prova Uno,chopper=Chopper=Assente"
 import server
 import torch
 from fastapi.testclient import TestClient
@@ -57,11 +59,31 @@ with TestClient(server.app, base_url="http://localhost") as c:
         assert r.status_code == 200 and r.content.startswith(inizio) and len(r.content) > 500, (formato, r.text[:200])
     r = c.post("/v1/audio/speech", json={"voice": "Nessuno", "input": "Ciao"})
     assert r.status_code == 404 and "Prova Uno" in r.json()["error"]["message"]
+    # Ogni bot ha la sua voce, scelta dalla pagina.
+    def bot(agente):
+        return c.post("/v1/audio/speech", json={"voice": f"bot:{agente}", "input": "Ciao"}).status_code
+
+    assert (bot("concierge"), bot("chopper"), bot("altro")) == (200, 404, 404)
+    assert c.put("/bot/altro", json={"voce": "prova-uno"}).status_code == 404
+    assert c.put("/bot/chopper", json={"voce": "assente"}).status_code == 404
+    assert c.put("/bot/chopper", json={"voce": "prova-uno"}).status_code == 200
+    assert bot("chopper") == 200
+    r = c.delete("/voci/prova-uno")
+    assert r.status_code == 409 and "Nico Robin e Chopper" in r.json()["detail"]
+    assert crea(nome="Due").status_code == 201
+    scheda = server.DATI / "due" / "voce.json"
+    intera = scheda.read_text()
+    scheda.write_text('{"nome": "Due", "secondi": 8, "consenso": null}')
+    assert c.put("/bot/chopper", json={"voce": "due"}).status_code == 400
+    scheda.write_text(intera)
+    for agente in ("concierge", "chopper"):
+        assert c.put(f"/bot/{agente}", json={"voce": "due"}).status_code == 200
+    assert {b["voce"] for b in c.get("/voci").json()["bot"]} == {"due"}
     # Un altro sito, o un altro nome, non passa.
     assert c.delete("/voci/prova-uno", headers={"Origin": "https://altro.example"}).status_code == 403
     assert c.get("/voci", headers={"Host": "altro.example"}).status_code == 400
     assert c.delete("/voci/prova-uno", headers={"Origin": "http://localhost"}).status_code == 204
-    assert c.get("/voci").json()["voci"] == []
+    assert [v["id"] for v in c.get("/voci").json()["voci"]] == ["due"]
 
 server.ram_libera = lambda: 100
 try:
