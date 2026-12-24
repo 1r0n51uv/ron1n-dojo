@@ -203,12 +203,14 @@ services:
   # VOCE_BIND (127.0.0.1 o Tailscale). La rete `external` serve per scaricare il
   # modello la prima volta; hermes resta senza internet.
   voce:
-    image: ghcr.io/1r0n51uv/dojo-voce:4.0.1-1
+    image: ghcr.io/1r0n51uv/dojo-voce:4.0.1-2
     restart: unless-stopped
     environment:
       # Minuti senza audio dopo i quali il modello esce dalla RAM (0 = mai).
       VOCE_PAUSA_MINUTI: "10"
       VOCE_HOSTS: ${VOCE_HOSTS:-}
+      # Agente, nome e voce di partenza; poi la voce si sceglie dalla pagina.
+      VOCE_BOT: concierge=Nico Robin=Test,chopper=Chopper=Chopper
       # Solo per il primo scaricamento del modello.
       HF_TOKEN: ${VOCE_HF_TOKEN:-}
     ports:

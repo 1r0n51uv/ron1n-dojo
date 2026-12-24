@@ -439,8 +439,10 @@ Accettazione:
 - [ ] Dopo `/voice tts` le risposte arrivano anche come messaggio vocale; dopo
       `/voice off` solo scritte. Con il servizio voce spento il testo
       arriva lo stesso.
-- [ ] Ogni bot usa la voce indicata nel suo `config.yaml`: `Test` per
-      `concierge`, `Chopper` per `chopper`.
+- [ ] La voce di ogni bot si sceglie dalla pagina e vale dal vocale successivo,
+      senza riavvii. Si parte da `Test` per `concierge` e `Chopper` per `chopper`;
+      si possono scegliere solo voci con il consenso confermato, e una voce in uso
+      non si elimina.
 - [ ] Una pagina elenca le voci e permette di crearne una da un file o
       registrando dal telefono, provarla, sostituirla ed eliminarla.
 - [ ] Una voce nuova si salva solo con il nome della persona e l'interruttore
