@@ -1,7 +1,7 @@
 # Immagine di Voicebox per la voce dei bot (ROOM-020): il sorgente ufficiale a
 # commit fissato più le patch in rooms/lab/voicebox/: cpu.patch (PyTorch per CPU
 # e Voice Design a 16 bit) e memoria.patch (controllo della RAM prima di un
-# audio, modelli scaricati quando non servono). Al push su main la pubblica su ghcr.io.
+# audio, picco più basso, tetto alla durata, modelli scaricati quando non servono). Al push su main la pubblica su ghcr.io.
 name: voicebox
 
 on:

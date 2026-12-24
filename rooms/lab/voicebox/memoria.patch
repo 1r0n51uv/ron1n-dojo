@@ -62,12 +62,163 @@ index 85c0b78..bea4f52 100644
      if not task.cancelled():
          task.exception()  # retrieved, so a detached failure isn't logged as unhandled
  
+diff --git a/backend/backends/pytorch_backend.py b/backend/backends/pytorch_backend.py
+index c93dd82..a3bafea 100644
+--- a/backend/backends/pytorch_backend.py
++++ b/backend/backends/pytorch_backend.py
+@@ -5,6 +5,7 @@ PyTorch backend implementation for TTS and STT.
+ from typing import Optional, List, Tuple
+ import asyncio
+ import logging
++from functools import partial
+ import torch
+ import numpy as np
+ 
+@@ -127,6 +128,10 @@ class PyTorchTTSBackend:
+                     torch_dtype=torch.bfloat16,
+                 )
+ 
++        # dojo: picchi di RAM più bassi quando decodifica.
++        from ..utils.qwen_limits import limit_decoder
++
++        limit_decoder(self.model)
+         self._current_model_size = model_size
+         self.model_size = model_size
+         logger.info("TTS model %s loaded successfully", model_size)
+@@ -238,14 +243,21 @@ class PyTorchTTSBackend:
+ 
+             # See _create_prompt_sync comment — inference runs with the
+             # process's default HF_HUB_OFFLINE state (issue #462).
++            # dojo: tetto alla durata, vedi qwen_limits.
++            from ..utils.qwen_limits import generate_limited, reference_frames
++
+             with torch.inference_mode():
+-                wavs, sample_rate = self.model.generate_voice_clone(
+-                    text=text,
+-                    voice_clone_prompt=voice_prompt,
+-                    language=LANGUAGE_CODE_TO_NAME.get(language, "auto"),
+-                    instruct=instruct,
++                return generate_limited(
++                    partial(
++                        self.model.generate_voice_clone,
++                        text=text,
++                        voice_clone_prompt=voice_prompt,
++                        language=LANGUAGE_CODE_TO_NAME.get(language, "auto"),
++                        instruct=instruct,
++                    ),
++                    text,
++                    reference_frames(voice_prompt),
+                 )
+-            return wavs[0], sample_rate
+ 
+         # Run blocking inference in thread pool to avoid blocking event loop
+         audio, sample_rate = await asyncio.to_thread(_generate_sync)
+diff --git a/backend/backends/qwen_custom_voice_backend.py b/backend/backends/qwen_custom_voice_backend.py
+index e5e4567..6b2559f 100644
+--- a/backend/backends/qwen_custom_voice_backend.py
++++ b/backend/backends/qwen_custom_voice_backend.py
+@@ -16,6 +16,7 @@ Languages supported: zh, en, ja, ko, de, fr, ru, pt, es, it
+ 
+ import asyncio
+ import logging
++from functools import partial
+ from typing import Optional
+ 
+ import numpy as np
+@@ -119,6 +120,10 @@ class QwenCustomVoiceBackend:
+                     torch_dtype=torch.bfloat16,
+                 )
+ 
++        # dojo: picchi di RAM più bassi quando decodifica.
++        from ..utils.qwen_limits import limit_decoder
++
++        limit_decoder(self.model)
+         self._current_model_size = model_size
+         self.model_size = model_size
+         logger.info("Qwen CustomVoice %s loaded successfully", model_size)
+@@ -209,9 +214,11 @@ class QwenCustomVoiceBackend:
+             # state. Forcing offline here (issue #462) regressed online
+             # users whose libraries issue legitimate metadata lookups
+             # during generation.
++            # dojo: tetto alla durata, vedi qwen_limits.
++            from ..utils.qwen_limits import generate_limited
++
+             with torch.inference_mode():
+-                wavs, sample_rate = self.model.generate_custom_voice(**kwargs)
+-            return wavs[0], sample_rate
++                return generate_limited(partial(self.model.generate_custom_voice, **kwargs), text)
+ 
+         audio, sample_rate = await asyncio.to_thread(_generate_sync)
+         return audio, sample_rate
+diff --git a/backend/backends/qwen_voice_design_backend.py b/backend/backends/qwen_voice_design_backend.py
+index 41b5900..c1da79f 100644
+--- a/backend/backends/qwen_voice_design_backend.py
++++ b/backend/backends/qwen_voice_design_backend.py
+@@ -17,6 +17,7 @@ Languages supported: zh, en, ja, ko, de, fr, ru, pt, es, it
+ 
+ import asyncio
+ import logging
++from functools import partial
+ from typing import Optional
+ 
+ import numpy as np
+@@ -127,6 +128,10 @@ class QwenVoiceDesignBackend:
+                     torch_dtype=torch.bfloat16,
+                 )
+ 
++        # dojo: picchi di RAM più bassi quando decodifica.
++        from ..utils.qwen_limits import limit_decoder
++
++        limit_decoder(self.model)
+         self._current_model_size = model_size
+         self.model_size = model_size
+         logger.info("Qwen VoiceDesign %s loaded successfully", model_size)
+@@ -215,13 +220,19 @@ class QwenVoiceDesignBackend:
+             # state. Forcing offline here (issue #462) regressed online
+             # users whose libraries issue legitimate metadata lookups
+             # during generation.
++            # dojo: tetto alla durata, vedi qwen_limits.
++            from ..utils.qwen_limits import generate_limited
++
+             with torch.inference_mode():
+-                wavs, sample_rate = self.model.generate_voice_design(
+-                    text=text,
+-                    instruct=combined_instruct,
+-                    language=lang_name.capitalize() if lang_name != "auto" else "Auto",
++                return generate_limited(
++                    partial(
++                        self.model.generate_voice_design,
++                        text=text,
++                        instruct=combined_instruct,
++                        language=lang_name.capitalize() if lang_name != "auto" else "Auto",
++                    ),
++                    text,
+                 )
+-            return wavs[0], sample_rate
+ 
+         audio, sample_rate = await asyncio.to_thread(_generate_sync)
+         return audio, sample_rate
+diff --git a/backend/services/generation.py b/backend/services/generation.py
+index dd9e900..73ab88b 100644
+--- a/backend/services/generation.py
++++ b/backend/services/generation.py
+@@ -40,6 +40,10 @@ def release_generation_memory(tts_model) -> None:
+ 
+     try:
+         empty_device_cache(getattr(tts_model, "device", "cpu"))
++        # dojo: su CPU la memoria liberata torna al sistema solo così.
++        from .memory_guard import release_to_os
++
++        release_to_os()
+     except Exception as e:
+         logging.getLogger(__name__).debug("post-generation cache cleanup failed: %s", e)
+ 
 diff --git a/backend/services/memory_guard.py b/backend/services/memory_guard.py
 new file mode 100644
-index 0000000..617a890
+index 0000000..d2d58ab
 --- /dev/null
 +++ b/backend/services/memory_guard.py
-@@ -0,0 +1,118 @@
+@@ -0,0 +1,150 @@
 +"""dojo: la RAM del mini PC è poca e condivisa (ROOM-020).
 +
 +- Prima di un audio controlla che ci sia memoria: altrimenti l'errore dice di
@@ -95,8 +246,12 @@ index 0000000..617a890
 +# (4,5 GB a 32 bit); gli altri stimati dalle dimensioni del modello.
 +LOAD_MB = {"kokoro": 1500, "luxtts": 2000}
 +LOAD_MB_DEFAULT = 5000
-+# MB liberi che servono se il modello è già caricato.
-+LOADED_MB = 700
++# MB liberi che servono se il modello è già caricato: con i pezzi brevi di
++# qwen_limits il picco misurato sta sotto i 900 MB.
++LOADED_MB = 1000
++# MB che devono restare agli altri servizi del mini PC, oltre a quelli per l'audio.
++HOST_MARGIN_MB = 1000
++CGROUP = "/sys/fs/cgroup"
 +
 +
 +class LowMemoryError(HTTPException):
@@ -109,7 +264,7 @@ index 0000000..617a890
 +        return self.detail
 +
 +
-+def available_mb() -> int | None:
++def host_available_mb() -> int | None:
 +    """MB disponibili sul mini PC; None dove /proc/meminfo non c'è."""
 +    try:
 +        with open("/proc/meminfo") as f:
@@ -119,6 +274,34 @@ index 0000000..617a890
 +    except OSError:
 +        pass
 +    return None
++
++
++def container_available_mb() -> int | None:
++    """MB che mancano al limite del container; None se un limite non c'è.
++
++    La cache dei file non conta: il kernel la libera da solo prima di chiudere
++    il processo.
++    """
++    try:
++        with open(f"{CGROUP}/memory.max") as f:
++            limit = f.read().strip()
++        if limit == "max":
++            return None
++        with open(f"{CGROUP}/memory.current") as f:
++            used = int(f.read())
++        with open(f"{CGROUP}/memory.stat") as f:
++            stat = dict(line.split() for line in f)
++        cache = int(stat.get("active_file", 0)) + int(stat.get("inactive_file", 0))
++        return (int(limit) - used + cache) // 2**20
++    except (OSError, ValueError):
++        return None
++
++
++def available_mb() -> int | None:
++    """MB che un audio può usare: il minore tra mini PC, tolto il margine, e container."""
++    host = host_available_mb()
++    free = [mb for mb in (None if host is None else max(0, host - HOST_MARGIN_MB), container_available_mb()) if mb is not None]
++    return min(free) if free else None
 +
 +
 +def release_to_os() -> None:
@@ -186,3 +369,103 @@ index 0000000..617a890
 +                logger.info("Modelli scaricati dopo %.0f minuti di inattività: %s", idle / 60, ", ".join(unloaded))
 +        except Exception:
 +            logger.exception("Scarico dei modelli inattivi non riuscito")
+diff --git a/backend/utils/qwen_limits.py b/backend/utils/qwen_limits.py
+new file mode 100644
+index 0000000..ad9759d
+--- /dev/null
++++ b/backend/utils/qwen_limits.py
+@@ -0,0 +1,94 @@
++"""dojo: limiti di RAM e durata per Qwen3-TTS sulla CPU del mini PC (ROOM-020).
++
++- L'audio si decodifica a pezzi brevi. Di suo qwen-tts ne fa da 24 secondi e
++  nella voce clonata decodifica anche il campione di riferimento, che poi
++  taglia via: 1 GB e più di picco anche per una frase corta.
++- Ogni tanto il modello non trova la fine e va avanti fino a 2048 frame (quasi
++  tre minuti di audio, dieci e più di calcolo). Il tetto dipende dal testo; chi
++  lo raggiunge si rifà una volta, poi è un errore.
++"""
++
++import logging
++import threading
++
++import numpy as np
++import torch
++
++logger = logging.getLogger(__name__)
++
++FRAMES_PER_SECOND = 12.5
++# 4 secondi per pezzo, più 72 frame di contesto: la finestra del decoder. Con i
++# 25 di qwen-tts pezzi così corti cambiano il suono.
++DECODE_CHUNK_FRAMES = 50
++DECODE_CONTEXT_FRAMES = 72
++MAX_FRAMES = 2048  # il limite di qwen-tts
++ATTEMPTS = 2
++
++# Frame del campione in testa ai codici; per thread, come le generazioni.
++_reference = threading.local()
++
++
++def decode_in_chunks(decoder, codes, skip: int = 0):
++    """Come ``chunked_decode`` di qwen-tts, a pezzi brevi. I primi ``skip`` frame,
++    che il chiamante taglia via, restano silenzio senza essere calcolati."""
++    total = codes.shape[-1]
++    skip = min(skip, total)
++    wavs = []
++    for start in range(skip, total, DECODE_CHUNK_FRAMES):
++        context = min(DECODE_CONTEXT_FRAMES, start)
++        wav = decoder(codes[..., start - context : start + DECODE_CHUNK_FRAMES])
++        # clone: una vista terrebbe in memoria anche il contesto.
++        wavs.append(wav[..., context * decoder.total_upsample :].clone())
++    if not wavs:
++        return torch.zeros(codes.shape[0], 1, total * decoder.total_upsample)
++    silence = wavs[0].new_zeros(*wavs[0].shape[:-1], skip * decoder.total_upsample)
++    return torch.cat([silence, *wavs], dim=-1)
++
++
++def limit_decoder(model) -> None:
++    """Sostituisce il passaggio da codici ad audio con quello a pezzi brevi."""
++    decoder = getattr(model.model.speech_tokenizer.model, "decoder", None)
++    if not hasattr(decoder, "chunked_decode"):
++        logger.warning("Decoder senza chunked_decode: il picco di RAM resta quello di qwen-tts")
++        return
++    decoder.chunked_decode = lambda codes: decode_in_chunks(decoder, codes, getattr(_reference, "frames", 0))
++
++
++def reference_frames(voice_prompt) -> int:
++    """Frame del campione che qwen-tts mette davanti ai codici della frase."""
++    if isinstance(voice_prompt, dict):
++        codes = voice_prompt.get("ref_code")
++        codes = codes[0] if isinstance(codes, list) and codes else codes
++    else:
++        codes = getattr(voice_prompt[0], "ref_code", None) if voice_prompt else None
++    return 0 if codes is None else int(codes.shape[0])
++
++
++def max_frames(text: str) -> int:
++    """Tetto largo: misurati 10-16 caratteri al secondo, qui se ne contano 6 più 5 secondi.
++
++    Cifre e ideogrammi si leggono con molti più suoni di una lettera.
++    """
++    weight = sum(6 if c.isdigit() or ord(c) >= 0x2E80 else 1 for c in text)
++    return min(MAX_FRAMES, int((5 + weight / 6) * FRAMES_PER_SECOND))
++
++
++def generate_limited(generate, text: str, reference: int = 0) -> tuple[np.ndarray, int]:
++    """Chiama ``generate(max_new_tokens=...)`` e rifà l'audio che arriva al tetto."""
++    limit = max_frames(text)
++    for attempt in range(1, ATTEMPTS + 1):
++        _reference.frames = reference
++        try:
++            wavs, sample_rate = generate(max_new_tokens=limit)
++        finally:
++            _reference.frames = 0
++        frames = len(wavs[0]) / sample_rate * FRAMES_PER_SECOND
++        # A fine naturale l'audio è più corto del tetto; due frame di margine
++        # per il token di fine e il taglio del campione.
++        if limit == MAX_FRAMES or frames < limit - 2:
++            return wavs[0], sample_rate
++        logger.warning(
++            "Audio senza fine: %d caratteri, fermato a %.0f secondi (tentativo %d di %d)",
++            len(text), limit / FRAMES_PER_SECOND, attempt, ATTEMPTS,
++        )
++    raise RuntimeError("La voce non ha trovato la fine della frase: riprova o cambia il testo.")

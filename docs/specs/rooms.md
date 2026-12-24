@@ -446,7 +446,12 @@ Accettazione:
 - [ ] Le voci sono predefinite, inventate con Voice Design o di chi ha dato il
       consenso. Non si clonano doppiatori o altre persone senza consenso.
 - [ ] Se la RAM finisce si chiude Voicebox, non gli altri servizi.
-- [ ] Prima di ogni audio Voicebox controlla la RAM libera. Se non basta non
-      genera, e `concierge` scrive di aspettare qualche minuto.
+- [ ] Prima di ogni audio Voicebox controlla la RAM libera, sia quella del mini PC
+      sia quella che manca al limite del container. Se non basta non genera, e
+      `concierge` scrive di aspettare qualche minuto.
+- [ ] Un audio di Qwen3-TTS 0.6B resta sotto i 5 GB di RAM anche con un testo
+      lungo e un campione di riferimento di 15 secondi.
+- [ ] Una generazione che non trova la fine si ferma a una durata proporzionata
+      al testo e si rifà una volta; poi è un errore.
 - [ ] Dopo 5 minuti senza audio i modelli escono dalla RAM
       (`VOICEBOX_IDLE_MINUTES`); il primo audio dopo una pausa li ricarica.

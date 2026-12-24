@@ -4,6 +4,10 @@ Cosa cambia nel dojo (stanze, profili, flussi, script), il giorno più
 recente in alto. Ogni PR aggiunge la sua riga in cima, sotto il giorno del
 merge.
 
+## 2026-12-24
+
+- Voicebox non si chiude più per la RAM a metà di un vocale: decodifica l'audio a pezzi brevi e salta il campione di riferimento (il picco con Qwen 0.6B scende da oltre 5,5 a 4,8 GB), ferma le generazioni senza fine e controlla anche il limite del container (ROOM-020)
+
 ## 2026-12-23
 
 - Voicebox controlla la RAM libera prima di un audio: se non basta non genera e `concierge` scrive di aspettare. Dopo 5 minuti senza audio scarica i modelli e libera circa 4 GB (ROOM-020) ([#53](https://github.com/1r0n51uv/ron1n-dojo/pull/53))
