@@ -33,15 +33,16 @@ skills:
   external_dirs:
     - /opt/dojo/skills/wellness
 
-# Voce dei vocali su Telegram (ROOM-020): il profilo `Chopper` di Voicebox. Si
-# accende in chat con `/voice tts` e si spegne con `/voice off`. Voicebox non
+# Voce dei vocali su Telegram (ROOM-020): la voce `Chopper` della pagina
+# delle voci, con Pocket TTS. Si
+# accende in chat con `/voice tts` e si spegne con `/voice off`. Il servizio non
 # ha chiavi: `api_key` è un segnaposto che il client pretende.
 tts:
   provider: openai
   openai:
-    base_url: http://voicebox:17493/v1
-    api_key: voicebox
-    model: tts-1
+    base_url: http://voce:8000/v1
+    api_key: voce
+    model: pocket
     voice: Chopper
 
 kanban:

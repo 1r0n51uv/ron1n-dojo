@@ -31,7 +31,7 @@ services:
       # Tutto il traffico esce dal proxy con l'allowlist.
       HTTPS_PROXY: http://egress:3128
       HTTP_PROXY: http://egress:3128
-      NO_PROXY: localhost,127.0.0.1,ron1nos-proxy,voicebox
+      NO_PROXY: localhost,127.0.0.1,ron1nos-proxy,voce
       # Bot di chopper (ROOM-018): gli IP di riserva di Telegram scavalcano i
       # nomi a dominio e il proxy li rifiuterebbe.
       HERMES_TELEGRAM_DISABLE_FALLBACK_IPS: "true"
@@ -198,44 +198,47 @@ services:
     depends_on:
       - webui
 
-  # Voce dei bot (ROOM-020): Voicebox, solo CPU, con l'API audio in stile
-  # OpenAI che Hermes chiama su voicebox:17493. L'interfaccia, dove si creano
-  # le voci, sta su VOICEBOX_BIND (127.0.0.1) e non ha login. La rete `external` gli
-  # serve per scaricare i modelli da Hugging Face; hermes resta senza internet.
-  voicebox:
-    image: ghcr.io/1r0n51uv/dojo-voicebox:0.7.3
+  # Voce dei bot (ROOM-020): Pocket TTS su CPU, con l'API audio in stile OpenAI
+  # che Hermes chiama su voce:8000 e la pagina delle voci. Non ha login: sta su
+  # VOCE_BIND (127.0.0.1 o Tailscale). La rete `external` serve per scaricare il
+  # modello la prima volta; hermes resta senza internet.
+  voce:
+    image: ghcr.io/1r0n51uv/dojo-voce:4.0.1-1
     restart: unless-stopped
     environment:
-      LOG_LEVEL: info
-      NUMBA_CACHE_DIR: /tmp/numba_cache
-      # Minuti senza audio dopo i quali i modelli escono dalla RAM (0 = mai).
-      VOICEBOX_IDLE_MINUTES: "5"
-      VOICEBOX_ALLOWED_HOSTS: voicebox${VOICEBOX_HOSTS:+,}${VOICEBOX_HOSTS:-}
+      # Minuti senza audio dopo i quali il modello esce dalla RAM (0 = mai).
+      VOCE_PAUSA_MINUTI: "10"
+      VOCE_HOSTS: ${VOCE_HOSTS:-}
+      # Solo per il primo scaricamento del modello.
+      HF_TOKEN: ${VOCE_HF_TOKEN:-}
     ports:
-      - "${VOICEBOX_BIND:-127.0.0.1}:${VOICEBOX_PORT:-17600}:17493"
+      - "${VOCE_BIND:-127.0.0.1}:${VOCE_PORT:-17600}:8000"
     volumes:
-      - voicebox-data:/app/data
-      - voicebox-models:/home/voicebox/.cache/huggingface
+      - voce-dati:/dati
+      - voce-modelli:/modelli
+    tmpfs:
+      - /tmp
     networks:
       - internal
       - external
-    # Voice Design è il modello più grande. Se la RAM del mini PC finisce, il
-    # kernel chiude per primo questo container e non gli altri servizi.
-    mem_limit: 6g
-    memswap_limit: 6g
+    # Se la RAM del mini PC finisce, il kernel chiude per primo questo container.
+    mem_limit: 3g
+    memswap_limit: 3g
     oom_score_adj: 800
     cpus: 4
-    pids_limit: 512
+    pids_limit: 256
     security_opt:
       - no-new-privileges:true
+    cap_drop: [ALL]
+    read_only: true
 
-  # Ingresso di Voicebox per Caddy: `dojo-voicebox:17493` sulla rete proxy di
-  # ron1n, pubblicato su voicebox.ron1n.space dietro Cloudflare Access, che è
-  # il suo unico login. Così voicebox non entra nella rete degli altri servizi.
-  voicebox-proxy:
+  # Ingresso per Caddy sulla rete proxy di ron1n, pubblicato dietro Cloudflare
+  # Access, che è il suo unico login. Nome e porta sono quelli che il Caddyfile
+  # di ron1n usa già. Così voce non entra nella rete degli altri servizi.
+  voce-proxy:
     image: alpine/socat:1.8.1.1
     restart: unless-stopped
-    command: ["TCP-LISTEN:17493,fork,reuseaddr", "TCP:voicebox:17493"]
+    command: ["TCP-LISTEN:17493,fork,reuseaddr", "TCP:voce:8000"]
     networks:
       internal: {}
       proxy:
@@ -246,7 +249,7 @@ services:
     cap_drop: [ALL]
     read_only: true
     depends_on:
-      - voicebox
+      - voce
 
   egress:
     image: ubuntu/squid:6.6-24.04_edge
@@ -260,8 +263,8 @@ services:
 
 volumes:
   data:
-  voicebox-data:
-  voicebox-models:
+  voce-dati:
+  voce-modelli:
 
 networks:
   # Nessuna rotta verso internet: Hermes esce solo passando da egress.

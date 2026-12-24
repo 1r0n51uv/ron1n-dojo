@@ -1,0 +1,42 @@
+# Immagine del servizio voce (ROOM-020): Pocket TTS e la pagina delle voci. La
+# prova con un modello finto; al push su main la pubblica su ghcr.io con il tag
+# scritto in rooms/lab/compose.yaml.
+name: voce
+
+on:
+  pull_request:
+    paths: [rooms/lab/voce/**, rooms/lab/tests/voce.py, .github/workflows/voce.yml]
+  push:
+    branches: [main]
+    paths: [rooms/lab/voce/**, rooms/lab/tests/voce.py, .github/workflows/voce.yml]
+
+permissions:
+  contents: read
+  packages: write
+
+jobs:
+  voce:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - if: github.event_name == 'push'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+      - id: tag
+        run: echo "immagine=$(grep -oE 'ghcr.io/[^ ]+/dojo-voce:[^ ]+' rooms/lab/compose.yaml)" >>"$GITHUB_OUTPUT"
+      - uses: docker/build-push-action@v6
+        with:
+          context: rooms/lab/voce
+          platforms: linux/amd64
+          load: true
+          tags: ${{ steps.tag.outputs.immagine }}
+      - name: Prova del servizio
+        run: |
+          docker run --rm -i -e VOCE_DATI=/tmp/dati -w /app "${{ steps.tag.outputs.immagine }}" \
+            python - <rooms/lab/tests/voce.py
+      - if: github.event_name == 'push'
+        run: docker push "${{ steps.tag.outputs.immagine }}"

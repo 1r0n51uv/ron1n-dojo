@@ -1,0 +1,478 @@
+<!doctype html>
+<html lang="it">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Voci dei bot</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --fondo: light-dark(#f5f4f1, #151517);
+        --carta: light-dark(#fff, #1f1f23);
+        --testo: light-dark(#1b1b1f, #f1f0ed);
+        --tenue: light-dark(#62616a, #a5a4ad);
+        --bordo: light-dark(#85848c, #74737d);
+        --linea: light-dark(#e2e0da, #323238);
+        --accento: light-dark(#5b3fa8, #b9a4f5);
+        --su-accento: light-dark(#fff, #1c1236);
+        --errore: light-dark(#b3261e, #ff9a91);
+        --avviso: light-dark(#8a5300, #f3bd6b);
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        background: var(--fondo);
+        color: var(--testo);
+        font:
+          17px/1.45 system-ui,
+          sans-serif;
+      }
+      main {
+        max-width: 40rem;
+        margin: auto;
+        padding: 1.5rem 1rem calc(3rem + env(safe-area-inset-bottom));
+      }
+      h1 {
+        font-size: 1.7rem;
+        margin: 0 0 1.25rem;
+      }
+      h2 {
+        font-size: 1.2rem;
+        margin: 0 0 1rem;
+      }
+      h3 {
+        font-size: 1.05rem;
+        margin: 0;
+        overflow-wrap: anywhere;
+      }
+      p {
+        margin: 0;
+      }
+      section,
+      li {
+        background: var(--carta);
+        border: 1px solid var(--linea);
+        border-radius: 16px;
+        padding: 1.1rem;
+      }
+      ul {
+        list-style: none;
+        padding: 0;
+        margin: 0 0 2rem;
+        display: grid;
+        gap: 0.9rem;
+      }
+      li,
+      form {
+        display: grid;
+        gap: 0.9rem;
+      }
+      label.campo {
+        display: grid;
+        gap: 0.35rem;
+        font-weight: 600;
+      }
+      input[type='text'],
+      input[type='file'],
+      textarea {
+        width: 100%;
+        font: inherit;
+        font-weight: 400;
+        color: inherit;
+        background: var(--fondo);
+        border: 1px solid var(--bordo);
+        border-radius: 10px;
+        padding: 0.7rem;
+      }
+      textarea {
+        resize: vertical;
+        min-height: 5rem;
+      }
+      .tenue {
+        color: var(--tenue);
+        font-size: 0.92rem;
+      }
+      .avviso {
+        color: var(--avviso);
+        font-weight: 600;
+        font-size: 0.95rem;
+      }
+      .errore {
+        color: var(--errore);
+        font-weight: 600;
+      }
+      .riga {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 0.6rem;
+      }
+      audio {
+        width: 100%;
+      }
+      button {
+        font: inherit;
+        font-weight: 600;
+        min-height: 46px;
+        padding: 0.5rem 1.1rem;
+        border-radius: 12px;
+        cursor: pointer;
+        border: 1px solid var(--bordo);
+        background: transparent;
+        color: inherit;
+        touch-action: manipulation;
+        transition:
+          transform 0.12s,
+          opacity 0.12s;
+      }
+      button:active:not(:disabled) {
+        transform: scale(0.96);
+        opacity: 0.75;
+      }
+      button:disabled {
+        opacity: 0.45;
+        cursor: default;
+      }
+      button.primo {
+        background: var(--accento);
+        color: var(--su-accento);
+        border-color: var(--accento);
+      }
+      button.rosso {
+        color: var(--errore);
+        border-color: var(--errore);
+      }
+      button.registra {
+        background: var(--errore);
+        color: var(--carta);
+        border-color: var(--errore);
+      }
+      :focus-visible {
+        outline: 3px solid var(--accento);
+        outline-offset: 2px;
+      }
+      blockquote {
+        margin: 0;
+        padding: 0.8rem 1rem;
+        background: var(--fondo);
+        border-radius: 10px;
+      }
+      .switch {
+        display: grid;
+        grid-template-columns: auto 1fr;
+        gap: 0.9rem;
+        align-items: start;
+        cursor: pointer;
+      }
+      .switch input {
+        appearance: none;
+        width: 52px;
+        height: 32px;
+        margin: 0;
+        border-radius: 16px;
+        background: var(--bordo);
+        position: relative;
+        cursor: pointer;
+        transition: background 0.15s;
+      }
+      .switch input::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
+        background: #fff;
+        transition: transform 0.15s;
+      }
+      .switch input:checked {
+        background: var(--accento);
+      }
+      .switch input:checked::after {
+        transform: translateX(20px);
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+      [hidden] {
+        display: none !important;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Voci dei bot</h1>
+      <p id="vuoto" class="tenue" hidden>Nessuna voce: aggiungi la prima qui sotto.</p>
+      <ul id="elenco" aria-label="Voci salvate"></ul>
+      <section>
+        <h2>Nuova voce</h2>
+        <form id="nuova">
+          <label class="campo"
+            >Nome della voce
+            <input type="text" name="nome" maxlength="40" required autocomplete="off" />
+          </label>
+          <label class="campo"
+            >Di chi è
+            <input type="text" name="persona" maxlength="80" required autocomplete="off" />
+          </label>
+          <div id="registratore" class="campo" hidden>
+            <p class="tenue">
+              Registra in un posto silenzioso, con il tono che vuoi sentire nei vocali. Per esempio leggi:
+            </p>
+            <blockquote>
+              Ciao, questa è la mia voce di tutti i giorni. Stamattina ho aperto la finestra, l'aria era
+              fresca e in strada non c'era quasi nessuno. Ho messo su il caffè e ho pensato alla giornata:
+              qualche commissione, una telefonata, poi una passeggiata prima di cena.
+            </blockquote>
+            <p><button type="button" id="rec">Registra</button></p>
+          </div>
+          <label class="campo"
+            >Oppure scegli un file
+            <input type="file" name="file" accept="audio/*,.m4a,.wav,.mp3,.ogg,.flac" />
+          </label>
+          <p id="limiti" class="tenue"></p>
+          <audio id="anteprima" controls hidden></audio>
+          <label class="switch">
+            <input type="checkbox" role="switch" name="consenso" />
+            <span id="consenso"></span>
+          </label>
+          <p id="esito" role="status"></p>
+          <button class="primo" id="salva" disabled>Salva la voce</button>
+        </form>
+      </section>
+    </main>
+    <template id="scheda">
+      <li>
+        <div>
+          <h3></h3>
+          <p class="tenue info"></p>
+        </div>
+        <audio class="campione" controls preload="none" aria-label="Campione originale"></audio>
+        <div class="dichiara" hidden>
+          <p class="avviso">Consenso non ancora confermato</p>
+          <label class="campo">Di chi è la voce <input type="text" class="persona" maxlength="80" /></label>
+          <label class="switch"
+            ><input type="checkbox" role="switch" class="ok" /><span class="testo"></span
+          ></label>
+          <button type="button" class="conferma">Conferma</button>
+        </div>
+        <label class="campo"
+          >Prova una frase
+          <textarea maxlength="500">Ciao, come stai? Oggi è una bella giornata.</textarea>
+        </label>
+        <audio class="prova" controls hidden></audio>
+        <p class="stato" role="status"></p>
+        <div class="riga">
+          <button type="button" class="ascolta primo">Genera e ascolta</button>
+          <button type="button" class="elimina rosso">Elimina</button>
+        </div>
+      </li>
+    </template>
+    <script>
+      const $ = (s, r = document) => r.querySelector(s)
+      let config, registrazione, media, timer
+      const tocco = () => navigator.vibrate?.(12)
+      document.addEventListener('click', (e) => e.target.closest('button, .switch input') && tocco())
+
+      async function api(url, opzioni) {
+        let r
+        try {
+          r = await fetch(url, opzioni)
+        } catch {
+          throw new Error('Connessione persa: riprova.')
+        }
+        if (r.ok) return r
+        const d = await r.json().catch(() => ({}))
+        const e = new Error(typeof d.detail === 'string' ? d.detail : `Errore ${r.status}`)
+        e.stato = r.status
+        throw e
+      }
+      const json = (dati) => ({
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(dati),
+      })
+      function scrivi(p, testo, errore) {
+        p.textContent = testo
+        p.classList.toggle('errore', !!errore)
+      }
+
+      async function aggiorna() {
+        config = await (await api('voci')).json()
+        $('#consenso').textContent = config.consenso
+        $('#limiti').textContent =
+          `Da ${config.min} a ${config.max} secondi; l'ideale è 15-30. Oltre, si usa solo l'inizio.`
+        $('#vuoto').hidden = config.voci.length > 0
+        $('#elenco').replaceChildren(...config.voci.map(scheda))
+      }
+
+      function scheda(v) {
+        const li = $('#scheda').content.cloneNode(true).firstElementChild
+        const url = `voci/${encodeURIComponent(v.id)}`,
+          stato = $('.stato', li)
+        $('h3', li).textContent = v.nome
+        const quando = v.consenso && new Date(v.consenso.data).toLocaleDateString('it-IT')
+        $('.info', li).textContent = [
+          v.persona && `Voce di ${v.persona}`,
+          `${Math.round(v.secondi)} s di campione`,
+          quando && `consenso confermato il ${quando}`,
+        ]
+          .filter(Boolean)
+          .join(' · ')
+        $('.campione', li).src = `${url}/campione`
+        $('.dichiara', li).hidden = !!v.consenso
+        $('.testo', li).textContent = config.consenso
+        $('.conferma', li).onclick = async () => {
+          try {
+            await api(
+              `${url}/consenso`,
+              json({ persona: $('.persona', li).value, consenso: $('.ok', li).checked }),
+            )
+            await aggiorna()
+          } catch (e) {
+            scrivi(stato, e.message, true)
+          }
+        }
+        $('.ascolta', li).onclick = async (e) => {
+          const b = e.currentTarget,
+            a = $('.prova', li)
+          b.disabled = true
+          scrivi(stato, 'Sto generando, di solito meno di 20 secondi…')
+          try {
+            const r = await api(
+              'v1/audio/speech',
+              json({ input: $('textarea', li).value, voice: v.id, response_format: 'mp3' }),
+            )
+            if (a.src) URL.revokeObjectURL(a.src)
+            a.src = URL.createObjectURL(await r.blob())
+            a.hidden = false
+            scrivi(stato, 'Pronto.')
+            a.play().catch(() => {})
+          } catch (e) {
+            scrivi(stato, e.message, true)
+          }
+          b.disabled = false
+        }
+        $('.elimina', li).onclick = async () => {
+          if (
+            !confirm(
+              `Eliminare la voce «${v.nome}» e il suo campione? Un bot che la usa risponderà solo per iscritto.`,
+            )
+          )
+            return
+          try {
+            await api(url, { method: 'DELETE' })
+            await aggiorna()
+          } catch (e) {
+            scrivi(stato, e.message, true)
+          }
+        }
+        return li
+      }
+
+      const form = $('#nuova'),
+        rec = $('#rec'),
+        salva = $('#salva'),
+        anteprima = $('#anteprima')
+      const audio = () => registrazione || form.file.files[0]
+      function controlla() {
+        salva.disabled = !(
+          form.nome.value.trim() &&
+          form.persona.value.trim() &&
+          audio() &&
+          form.consenso.checked
+        )
+      }
+      function mostra() {
+        if (anteprima.src) URL.revokeObjectURL(anteprima.src)
+        const a = audio()
+        anteprima.hidden = !a
+        if (a) anteprima.src = URL.createObjectURL(a)
+        else anteprima.removeAttribute('src')
+        controlla()
+      }
+      form.oninput = controlla
+      form.file.onchange = () => {
+        registrazione = null
+        mostra()
+      }
+
+      // Il microfono c'è solo in HTTPS: altrove resta il file.
+      $('#registratore').hidden = !(navigator.mediaDevices?.getUserMedia && window.MediaRecorder)
+      rec.onclick = async () => {
+        if (media?.state === 'recording') return media.stop()
+        try {
+          const flusso = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false },
+          })
+          const pezzi = [],
+            inizio = Date.now()
+          media = new MediaRecorder(flusso)
+          media.ondataavailable = (e) => pezzi.push(e.data)
+          media.onstop = () => {
+            clearInterval(timer)
+            flusso.getTracks().forEach((t) => t.stop())
+            registrazione = new Blob(pezzi, { type: media.mimeType })
+            form.file.value = ''
+            rec.textContent = 'Registra di nuovo'
+            rec.classList.remove('registra')
+            mostra()
+          }
+          media.start()
+          rec.classList.add('registra')
+          const scorri = () => {
+            const s = Math.floor((Date.now() - inizio) / 1000)
+            rec.textContent = `Ferma · ${s} s`
+            if (s >= config.max && media.state === 'recording') media.stop()
+          }
+          scorri()
+          timer = setInterval(scorri, 250)
+        } catch {
+          scrivi($('#esito'), 'Microfono non disponibile: controlla i permessi o scegli un file.', true)
+        }
+      }
+
+      form.onsubmit = async (e) => {
+        e.preventDefault()
+        const invia = async (sostituisci) => {
+          const d = new FormData()
+          d.append('nome', form.nome.value)
+          d.append('persona', form.persona.value)
+          d.append('consenso', form.consenso.checked)
+          d.append('sostituisci', sostituisci)
+          d.append('campione', audio(), 'campione')
+          return api('voci', { method: 'POST', body: d })
+        }
+        salva.disabled = true
+        scrivi($('#esito'), 'Salvo…')
+        try {
+          try {
+            await invia(false)
+          } catch (err) {
+            if (err.stato !== 409) throw err
+            if (!confirm(`${err.message} Vuoi sostituirla? I bot che la usano passeranno alla nuova.`))
+              return (scrivi($('#esito'), ''), controlla())
+            await invia(true)
+          }
+          form.reset()
+          registrazione = null
+          rec.textContent = 'Registra'
+          mostra()
+          await aggiorna()
+          scrivi($('#esito'), "Voce salvata: provala nell'elenco qui sopra.")
+        } catch (err) {
+          scrivi($('#esito'), err.message, true)
+        }
+        controlla()
+      }
+      aggiorna().catch((e) => {
+        $('#vuoto').hidden = false
+        scrivi($('#vuoto'), e.message, true)
+      })
+    </script>
+  </body>
+</html>

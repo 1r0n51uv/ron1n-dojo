@@ -429,7 +429,7 @@ Accettazione:
 Stato: proposto
 
 `concierge` e `chopper` rispondono su Telegram anche con un vocale. L'audio lo
-genera Voicebox sul mini PC, senza servizi a pagamento.
+genera Pocket TTS sul mini PC, senza servizi a pagamento.
 
 Accettazione:
 
@@ -437,16 +437,22 @@ Accettazione:
       più `tts`, che risponde solo a chi hai approvato.
 - [ ] `concierge` manda un vocale quando glielo chiedi, breve; altrimenti scrive.
 - [ ] Dopo `/voice tts` le risposte arrivano anche come messaggio vocale; dopo
-      `/voice off` solo scritte. Con Voicebox spento il testo arriva lo stesso.
-- [ ] Ogni bot usa il profilo di Voicebox indicato nel suo `config.yaml`: `Test`
-      con Qwen3-TTS 0.6B per `concierge`, `Chopper` per `chopper`.
-- [ ] L'interfaccia di Voicebox, che non ha login, ascolta su 127.0.0.1 o
-      sull'indirizzo Tailscale del mini PC (`VOICEBOX_BIND`), mai su tutte le reti; da
-      fuori si apre su `voicebox.ron1n.space`, dietro Cloudflare Access.
-- [ ] Le voci sono predefinite, inventate con Voice Design o di chi ha dato il
-      consenso. Non si clonano doppiatori o altre persone senza consenso.
-- [ ] Se la RAM finisce si chiude Voicebox, non gli altri servizi.
-- [ ] Prima di ogni audio Voicebox controlla la RAM libera. Se non basta non
-      genera, e `concierge` scrive di aspettare qualche minuto.
-- [ ] Dopo 5 minuti senza audio i modelli escono dalla RAM
-      (`VOICEBOX_IDLE_MINUTES`); il primo audio dopo una pausa li ricarica.
+      `/voice off` solo scritte. Con il servizio voce spento il testo
+      arriva lo stesso.
+- [ ] Ogni bot usa la voce indicata nel suo `config.yaml`: `Test` per
+      `concierge`, `Chopper` per `chopper`.
+- [ ] Una pagina elenca le voci e permette di crearne una da un file o
+      registrando dal telefono, provarla, sostituirla ed eliminarla.
+- [ ] Una voce nuova si salva solo con il nome della persona e l'interruttore
+      che conferma responsabilità e consenso; testo accettato e data restano con
+      la voce. Quelle portate da Voicebox funzionano ma sono segnate come da
+      confermare.
+- [ ] La pagina, che non ha login, ascolta su 127.0.0.1 o sull'indirizzo Tailscale
+      del mini PC (`VOCE_BIND`), mai su tutte le reti; da fuori si apre su
+      `voicebox.ron1n.space`, dietro Cloudflare Access.
+- [ ] Le voci sono di chi ha dato il consenso o sintetiche. Non si clonano
+      doppiatori o altre persone senza consenso.
+- [ ] Se la RAM finisce si chiude il servizio voce, non gli altri. Se non basta per
+      un audio non lo genera, e il bot scrive di aspettare qualche minuto.
+- [ ] Dopo 10 minuti senza audio il modello esce dalla RAM; il primo audio dopo
+      una pausa lo ricarica.
