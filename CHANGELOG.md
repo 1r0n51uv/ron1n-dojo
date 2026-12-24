@@ -6,7 +6,7 @@ merge.
 
 ## 2026-12-24
 
-- Pocket TTS al posto di Voicebox: vocali in pochi secondi con circa 2 GB di RAM. Una pagina per creare le voci da un file o registrando dal telefono, con la conferma del consenso, provarle ed eliminarle. `dojo.sh up` spegne i servizi tolti (ROOM-020)
+- Pocket TTS al posto di Voicebox: vocali in pochi secondi con circa 2 GB di RAM. Una pagina per creare le voci da un file o registrando dal telefono, con la conferma del consenso, provarle ed eliminarle. `dojo.sh up` spegne i servizi tolti (ROOM-020) ([#55](https://github.com/1r0n51uv/ron1n-dojo/pull/55))
 
 ## 2026-12-23
 
