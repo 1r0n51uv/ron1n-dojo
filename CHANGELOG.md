@@ -4,6 +4,10 @@ Cosa cambia nel dojo (stanze, profili, flussi, script), il giorno più
 recente in alto. Ogni PR aggiunge la sua riga in cima, sotto il giorno del
 merge.
 
+## 2026-12-24
+
+- Pocket TTS al posto di Voicebox: vocali in pochi secondi con circa 2 GB di RAM. Una pagina per creare le voci da un file o registrando dal telefono, con la conferma del consenso, provarle ed eliminarle. `dojo.sh up` spegne i servizi tolti (ROOM-020) ([#55](https://github.com/1r0n51uv/ron1n-dojo/pull/55))
+
 ## 2026-12-23
 
 - Voicebox controlla la RAM libera prima di un audio: se non basta non genera e `concierge` scrive di aspettare. Dopo 5 minuti senza audio scarica i modelli e libera circa 4 GB (ROOM-020) ([#53](https://github.com/1r0n51uv/ron1n-dojo/pull/53))

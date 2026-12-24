@@ -62,12 +62,18 @@ DOJO_GID=$(id -g)
 DOJO_AGENTS="${accesi[*]}"
 WEBUI_PORT=$(val WEBUI_PORT)
 DASHBOARD_PORT=$(val DASHBOARD_PORT)
-VOICEBOX_PORT=$(val VOICEBOX_PORT)
-VOICEBOX_HOSTS=$(val VOICEBOX_HOSTS)
-# Voicebox non ha login (ROOM-020): solo 127.0.0.1 o un indirizzo Tailscale.
-VOICEBOX_BIND=$(val VOICEBOX_BIND)
-[[ -z $VOICEBOX_BIND || $VOICEBOX_BIND == 127.0.0.1 || $VOICEBOX_BIND =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]] ||
-  die "VOICEBOX_BIND in $conf deve essere 127.0.0.1 o l'IP Tailscale, non $VOICEBOX_BIND"
+VOCE_PORT=$(val VOCE_PORT)
+# I nomi VOICEBOX_* di prima valgono ancora.
+VOCE_HOSTS=$(val VOCE_HOSTS)
+VOCE_HOSTS=${VOCE_HOSTS:-$(val VOICEBOX_HOSTS)}
+VOCE_HF_TOKEN=$(val VOCE_HF_TOKEN)
+# La pagina delle voci non ha login (ROOM-020): solo 127.0.0.1 o un indirizzo Tailscale.
+VOCE_BIND=$(val VOCE_BIND)
+VOCE_BIND=${VOCE_BIND:-$(val VOICEBOX_BIND)}
+# Si apre anche con il suo indirizzo, che il servizio deve riconoscere.
+[[ -z $VOCE_BIND ]] || VOCE_HOSTS=${VOCE_HOSTS:+$VOCE_HOSTS,}$VOCE_BIND
+[[ -z $VOCE_BIND || $VOCE_BIND == 127.0.0.1 || $VOCE_BIND =~ ^100\.(6[4-9]|[7-9][0-9]|1[01][0-9]|12[0-7])\.[0-9]+\.[0-9]+$ ]] ||
+  die "VOCE_BIND in $conf deve essere 127.0.0.1 o l'IP Tailscale, non $VOCE_BIND"
 WEBUI_BIND=$(val WEBUI_BIND)
 [[ -z $WEBUI_BIND || $WEBUI_BIND =~ ^[0-9]+\.[0-9]+\.[0-9]+\.[0-9]+$ ]] ||
   die "WEBUI_BIND in $conf deve essere un indirizzo IPv4 (127.0.0.1 o 0.0.0.0), non $WEBUI_BIND"
@@ -78,7 +84,7 @@ DASHBOARD_BIND=$(val DASHBOARD_BIND)
 DASHBOARD_PUBLIC_URL=$(val DASHBOARD_PUBLIC_URL)
 [[ -z $DASHBOARD_PUBLIC_URL || $DASHBOARD_PUBLIC_URL =~ ^https?://[A-Za-z0-9.-]+(:[0-9]+)?(/[A-Za-z0-9._/-]*)?$ ]] ||
   die "DASHBOARD_PUBLIC_URL in $conf deve essere un indirizzo come https://hermes.ron1n.space, non $DASHBOARD_PUBLIC_URL"
-export DOJO_AGENTS DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT VOICEBOX_PORT VOICEBOX_HOSTS VOICEBOX_BIND WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
+export DOJO_AGENTS DOJO_WORK DOJO_UID DOJO_GID WEBUI_PORT DASHBOARD_PORT VOCE_PORT VOCE_HOSTS VOCE_BIND VOCE_HF_TOKEN WEBUI_BIND DASHBOARD_BIND DASHBOARD_PUBLIC_URL
 
 compose() {
   docker compose --project-directory "$base" -f "$base/compose.yaml" "$@"
@@ -124,7 +130,7 @@ create_credentials() {
 }
 
 # Chiavi di dojo.env che non vanno agli agenti: sono per compose e dojo.sh.
-di_dojo() { [[ $1 == DOJO_* || $1 == *_PORT || $1 == WEBUI_* || $1 == DASHBOARD_* || $1 == VOICEBOX_* ]]; }
+di_dojo() { [[ $1 == DOJO_* || $1 == *_PORT || $1 == WEBUI_* || $1 == DASHBOARD_* || $1 == VOICEBOX_* || $1 == VOCE_* ]]; }
 
 # Il prefisso delle chiavi di un agente: image-chef -> IMAGE_CHEF_.
 prefisso() {
@@ -239,7 +245,8 @@ up() {
   egress=0
   ! egress_jira || egress=1
   compose pull -q
-  compose up -d
+  # Con --remove-orphans si spengono i servizi tolti da compose.yaml.
+  compose up -d --remove-orphans
   # Squid legge conf.d all'avvio: un file di Jira nuovo o tolto lo riavvia.
   [[ $egress -eq 0 ]] || compose restart egress
   wait_seed
@@ -338,7 +345,7 @@ status() {
     echo "NO   la room è spenta: scripts/dojo.sh up"
     return 1
   fi
-  for p in webui webui-proxy dashboard egress voicebox voicebox-proxy; do
+  for p in webui webui-proxy dashboard egress voce voce-proxy; do
     verify "servizio $p" "servizio $p fermo: docker compose logs $p in rooms/$room" running "$p"
   done
   verify "login Claude" "login Claude mancante: scripts/dojo.sh claude" claude_logged_in
